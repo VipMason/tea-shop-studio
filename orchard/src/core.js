@@ -64,10 +64,16 @@ const Game=(function(){
  function finish(s,index,ok,fine){
   const q=s.queue[index]
   if(ok){
-   s.combo++;s.hits++;s.perfect+=Number(fine)
-   let money=8+rlen(q.recipe)*2+(fine?(s.n===4?8:5):0)+Math.min(4,s.combo-1)*(s.n===7?2:1)+s.tools[2]+extra(s.n,q)
+   s.combo++;s.hits++
+   q.perfect=q.accuracy>=85 // 金牌=单杯精准度≥85（不再看金区位置）
+   s.perfect+=Number(q.perfect)
+   // Ruling P3：精准度只乘基数（8+配方长×2）；连单/时段/金牌/熟客/新招牌在比例后独立叠加
+   let money=(8+rlen(q.recipe)*2)*(q.accuracy/100) // 保底 50%（penalty 已钳在 50）
+   money+=Math.min(4,s.combo-1)*(s.n===7?2:1)+extra(s.n,q) // 连单（保留）+时段加成（保留）
+   if(q.perfect)money+=5 // 金牌加成（保留）
    if(q.visits>=3)money=Math.round(money*1.15) // 熟客（同客第 3 次光顾）小费 ×1.15
-   s.earn+=money;message(s,(fine?'金牌出品':'顺利出杯')+'  ＋'+money+' 贝')
+   money*=1+.05*s.tools[2] // 新招牌：每杯小费 ×(1+5%×级)（叠加在精准度比例之后）
+   s.earn+=Math.round(money);message(s,(q.perfect?'金牌出品':'顺利出杯')+'  ＋'+Math.round(money)+' 贝')
   }else{s.combo=0;message(s,'顾客离开了，先做快超时的订单')}
   s.queue.splice(index,1);refill(s)
  }
@@ -193,7 +199,7 @@ const Game=(function(){
  }
  function workshop(p,total){
   const left=total-p.tools.reduce((a,b)=>a+b*(b+1)/2,0)
-  return {text:'可用 '+left+' 星 · 重玩提星可补差额',list:p.tools.map((n,i)=>[[i,['软沙发 · 耐心 +3 秒','铜壶 · 金色区变宽','新招牌 · 每杯 +1 贝'][i]+'\n等级 '+n+(n===3?' · 已满':'  升级需 '+(n+1)+' 星'),n<3&&left>n?'main':'',n>=3||left<=n]])}
+  return {text:'可用 '+left+' 星 · 重玩提星可补差额',list:p.tools.map((n,i)=>[[i,['软沙发 · 耐心 +3 秒','铜壶 · 金色区变宽','新招牌 · 小费 +5%'][i]+'\n等级 '+n+(n===3?' · 已满':'  升级需 '+(n+1)+' 星'),n<3&&left>n?'main':'',n>=3||left<=n]])}
  }
  return {levels,goods,teaBases,toppings,customerPrefs,recipes:menu,make,act,ui,end,tick,bounds,workshop,touch,extra,rlen,v1str,penalty,reward,guide:s=>events[s.n]+'\n至少招待 '+Math.ceil(s.len*.65)+' 位。全员送达和高收入各加一星。',help:'按上方配方点选原料，点开煮。\n过白线就能出杯，落在金色区额外加价。\n第二天起可换客，两杯能同时煮。\n优先照顾耐心条快耗尽的客人。\n每天招待至少 65% 的客人即可晋级。',intro:'调配果茶，经营山脚下的八天小集'}
 })()

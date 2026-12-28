@@ -203,7 +203,7 @@ test('v2 偏好：做对爱料+10，踩讨厌料-15且耐心降', () => {
   assert.ok(qb.pat>1,'不拒单：耐心保底 1')
 })
 test('v2 熟客：第3次光顾小费×1.15', () => {
-  const play=(visits)=>{ // 云朵奶茶走完 5 站，非金区出杯（无金牌加价，金额可精确断言）
+  const play=(visits)=>{ // 云朵奶茶走完 5 站，金区出杯（精准度100→金牌+5，金额可精确断言）
     const r=O.make(0,{tools:[0,0,0]})
     const q=r.queue[0]
     q.visits=visits
@@ -213,12 +213,84 @@ test('v2 熟客：第3次光顾小费×1.15', () => {
     O.act(r,'skip') // 站2 无果
     O.act(r,'skip') // 站3 无料
     O.act(r,'brew')
-    while(q.heat<.3)O.tick(r,.025) // 过白线但未进金区
+    while(q.heat<.54)O.tick(r,.025) // day0 金区内（.415~.705）
     const earned=r.earn
     O.act(r,'serve')
     return r.earn-earned
   }
   const base=8+O.rlen(O.make(0,{tools:[0,0,0]}).queue[0].recipe)*2 // 云朵奶茶=12
-  assert.equal(play(2),base,'第2次光顾无加成')
-  assert.equal(play(3),Math.round(base*1.15),'第3次光顾小费×1.15（取整）')
+  assert.equal(play(2),base+5,'第2次光顾：基数×100%+金牌5')
+  assert.equal(play(3),Math.round((base+5)*1.15),'第3次光顾小费×1.15（取整）')
+})
+test('v2 小费经济：收入=基数(rlen)×精准度/100，保底50%', () => {
+  const pour=(r,q)=>{ // 完整走 5 站到开煮（云朵奶茶无果无料需 skip）
+    O.act(r,'base:'+q.recipe.tea)
+    if(q.recipe.milk)O.act(r,'milk');else O.act(r,'skip')
+    q.recipe.fruits.forEach(f=>O.act(r,'fruit:'+f))
+    if(!q.recipe.fruits.length)O.act(r,'skip')
+    if(q.recipe.top>=0)O.act(r,'top:'+q.recipe.top);else O.act(r,'skip')
+    O.act(r,'brew')
+  }
+  const r=O.make(0,{tools:[0,0,0]}),q=r.queue[0]
+  const base=8+O.rlen(q.recipe)*2 // 配方长×2（含奶/果/料，与 v1 rlen 口径一致）·云朵奶茶=12
+  pour(r,q)
+  q.accuracy=50 // 走站后构造保底（走站正确会回补精准度）
+  while(q.heat<.54)O.tick(r,.025) // .54 在 day0 金区内（.415~.705），不扣出金区
+  const earned=r.earn
+  O.act(r,'serve')
+  assert.equal(q.accuracy,50,'金区内出杯不扣精准度')
+  assert.equal(r.earn-earned,Math.round(base*.5),'精准度50 → 收入=基数×50%（保底）')
+})
+test('v2 精准度 100 金区出杯 → 收入=基数×1.0+金牌5', () => {
+  const r=O.make(0,{tools:[0,0,0]}),q=r.queue[0]
+  const base=8+O.rlen(q.recipe)*2
+  O.act(r,'base:'+q.recipe.tea)
+  if(q.recipe.milk)O.act(r,'milk');else O.act(r,'skip')
+  q.recipe.fruits.forEach(f=>O.act(r,'fruit:'+f))
+  if(!q.recipe.fruits.length)O.act(r,'skip')
+  if(q.recipe.top>=0)O.act(r,'top:'+q.recipe.top);else O.act(r,'skip')
+  O.act(r,'brew')
+  while(q.heat<.54)O.tick(r,.025)
+  const earned=r.earn
+  O.act(r,'serve')
+  assert.equal(q.accuracy,100,'金区内出杯不扣精准度')
+  assert.equal(r.earn-earned,base+5,'精准度100 全收入+金牌5')
+  assert.equal(q.perfect,true,'accuracy≥85 → 金牌')
+  assert.equal(r.perfect,1,'s.perfect 计入 1')
+})
+test('v2 出金区：合格白线内但非金区，不废杯只扣精准度', () => {
+  const r=O.make(0,{tools:[0,0,0]}),q=r.queue[0]
+  const base=8+O.rlen(q.recipe)*2
+  O.act(r,'base:'+q.recipe.tea)
+  if(q.recipe.milk)O.act(r,'milk');else O.act(r,'skip')
+  q.recipe.fruits.forEach(f=>O.act(r,'fruit:'+f))
+  if(!q.recipe.fruits.length)O.act(r,'skip')
+  if(q.recipe.top>=0)O.act(r,'top:'+q.recipe.top);else O.act(r,'skip')
+  O.act(r,'brew')
+  while(q.heat<.2)O.tick(r,.025) // .2 过白线但未进金区（金区 .415 起）
+  const earned=r.earn
+  O.act(r,'serve')
+  assert.equal(q.accuracy,90,'出金区扣 10（100→90）')
+  assert.equal(q.perfect,true,'90≥85 仍是金牌')
+  assert.equal(r.earn-earned,Math.round(base*.9+5),'收入=基数×90%+金牌5')
+})
+test('v2 新招牌：小费×1.05/级，乘在精准度比例之后', () => {
+  const play=(tools)=>{ // 精准度100 金区出杯，无连单无时段，收入=(基数×1.0+金牌5)×小费加成
+    const r=O.make(0,{tools:tools}),q=r.queue[0]
+    O.act(r,'base:'+q.recipe.tea)
+    if(q.recipe.milk)O.act(r,'milk');else O.act(r,'skip')
+    q.recipe.fruits.forEach(f=>O.act(r,'fruit:'+f))
+    if(!q.recipe.fruits.length)O.act(r,'skip')
+    if(q.recipe.top>=0)O.act(r,'top:'+q.recipe.top);else O.act(r,'skip')
+    O.act(r,'brew')
+    while(q.heat<.54)O.tick(r,.025)
+    O.act(r,'serve')
+    return r.earn
+  }
+  const base=8+O.rlen(O.make(0,{tools:[0,0,0]}).queue[0].recipe)*2
+  assert.equal(play([0,0,0]),base+5,'无新招牌：基数+金牌')
+  assert.equal(play([0,0,1]),Math.round((base+5)*1.05),'新招牌1级：小费×1.05')
+  assert.equal(play([0,0,2]),Math.round((base+5)*1.10),'新招牌2级：小费×1.10')
+  assert.equal(play([0,0,3]),Math.round((base+5)*1.15),'新招牌3级：小费×1.15')
+  assert.ok(O.workshop({tools:[0,0,1]},99).list[2][0][1].indexOf('小费 +5%')>=0,'workshop 描述为小费+5%')
 })
