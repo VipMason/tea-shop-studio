@@ -1,0 +1,97 @@
+Build “Bazaar • Courtyard Farmers Market” as a fully playable, self-contained UTF-8 file named bazaar.html. Deliver the working file and report which checks you ran. Continue through implementation, browser testing and fixes. A plan, concept image or mockup alone is incomplete.
+
+If I supplied the finished bazaar.html and asked for an exact reproduction, treat that source as authoritative. Preserve it byte-for-byte in the output, verify the copy and test it. If there is no source, build from the standalone specifications below. If I attach a picture, use it to match the art direction and opening composition. Model the actual scene in 3D so every camera angle works. Keep checkout interactions even if they are absent from the picture.
+
+THE EXPERIENCE
+
+Open straight into an animated, sunlit Indian neighborhood market. There is a particular vegetable stall in this courtyard where I work. When I press Play, the camera travels through the same space to my counter. I can tap a tomato in a woven basket, see it arc into a cream cloth bag, count out ₹10 and ₹5 on a small wooden tray, then see Lakshmi nod, take the bag and walk away with her child. The next customer is ready immediately. This entire sequence must actually work.
+
+Preserve the modest scale, warm light and quiet pace. Make the market read as a hand-painted, matte, faceted miniature photographed in afternoon sunlight. Use crisp low-poly silhouettes, restrained surface grain, soft contact darkening and cast shadows. Preserve open dusty ground between clusters of detail. No glossy plastic, black outlines on 3D objects, neon, floating reward numbers, dashboard-style home page, currency shop, levels to unlock, countdown, lives or game-over screen.
+
+OPENING FRAME AND TYPOGRAPHY
+
+At landscape aspect ratios, frame the turquoise-and-cream striped stall prominently in the lower left, covering about 40% of the image width. Leave the center open, with families walking in the sun. Place a smaller ochre stall to the right, stalls receding around the far edge, a little striped parasol near the back, leafy trees framing both sides and a layered skyline of Indian plaster houses. Keep the center skyline low enough for a title against the sky. A portrait phone should still show the stall, courtyard and village together.
+
+Center this masthead directly over the sky. Small, tracked Arial capitals read “INDIAN FARMERS MARKET”. Below is “Bazaar” in bold Georgia at min(12vh,16vw), line height .97, letter spacing -.045em. Follow with two short lines in italic Georgia, “Run a sunlit courtyard stall. Pack vegetable mountains, make exact change, and beat your best.” Hide the subtitle on short landscape screens. Use deep ink #182f39.
+
+Bottom center has a vermilion “Play →” button, about 196 × 52. A smaller “Easy · Morning ▾” button to its right opens the settings card. Stack the settings button above Play on phones. The initial view has no large instruction card. Put round i, +, − and speaker buttons at top right. The i button hides or restores home details for unobstructed exploration. Keep Play accessible. Hide i and the masthead during play. Put zoom and sound above the till on the right.
+
+The settings card contains a small original tomato illustration, Bazaar, Courtyard Farmers Market, three steps (tap baskets or buttons to pack, count out change, hand over the bag and change), Easy / Medium / Hard, Morning / Noon / Evening, and “Best: ₹X · Y served · Zs/order”. Use scrollable content above a separately anchored Play button. Changes to the light and awnings appear immediately.
+
+Use a children’s-book print style throughout. Bold Arial controls, Georgia display type. Ink #182f39, cards #fff4d9, buttons #fff4d6, primary #e74528 with #fff6d9 text, selected #ffc753, handover #ffc548, small uppercase labels #aa391f. Cards use 2px ink borders, 18px radius and a hard 0 6px ink shadow. Buttons use 2px borders, 12px radius and 0 4px shadows. Pressed buttons shift down 3px with 0 1px shadow and #ffd469 fill. Use original inline SVG vegetable drawings and a speaker symbol. No emoji, remote assets, button gradients or glass effects.
+
+ENGINE AND LIGHT
+
+Use raw WebGL2, HTML, CSS, vanilla JavaScript and Web Audio. All code inline. No frameworks, libraries, CDNs, fonts, textures, audio files, build process or runtime network access. It must work from a local file. Paint a three-stop sky gradient, softly glowing sun and slowly moving cream clouds on a 2D canvas. Composite a transparent, antialiased, premultiplied-alpha WebGL2 canvas over it each frame. Provide a clear fallback message if WebGL2 is unavailable.
+
+Use a deterministic static scene, seed 74, plus a dynamic actor buffer. Interleave float position3, RGB3, face normal3 and material1 at a 40-byte stride. Batch STATIC_DRAW and DYNAMIC_DRAW meshes. Build triangle, quad, box, tapered tube, cylinder, hoop and flat-shaded ellipsoid helpers and a reusable translation/yaw transform. Use Y up. Local x,z maps to ox+x*cos(a)+z*sin(a), oz-x*sin(a)+z*cos(a). Cap render resolution around 1450 pixels on the long edge and DPR at 2. Use requestAnimationFrame and delta time.
+
+Render a 1536² DEPTH_COMPONENT24 shadow map with LINEAR, LEQUAL, COMPARE_REF_TO_TEXTURE. For position p, the sun clip coordinates are ((p.x-160-.72*p.y)/920, (p.z+40-.42*p.y)/920, (-.72*p.x-p.y-.42*(p.z+40))/1800). Apply the same awning motion in both passes. Sample 2×2 PCF with normal offset .5 and depth bias .00055. Use sun direction normalize(.72,1,.42), ambient (.62+.14*N.y)*(.99,1,1.055) and directional RGB (.40,.37,.33) scaled by diffuse incidence and visibility. Mix in 6.2% warm parchment tint, subtle screen-space grain of amplitude .034 and ground contact shade. Fog factor is .78*smoothstep(0,1,clamp((distance-490)/1490,0,1)). Keep foreground colors readable in shadow.
+
+Color keys in order are sky top/middle/horizon, haze, RGB multiplier, main awning, outer ground, courtyard. Pair main awnings with ivory #fff1c9.
+Morning — #94ced5 #f9e4bf #ffbd76, #ffe5ac, [1.08,1.02,.99], #69a6a0, #d9a067, #e7c998.
+Noon — #208ccd #a4e2e9 #ffe2ad, #b4e5ea, [1.04,1.04,1.03], #c85c39, #c7aa78, #dfc79c.
+Evening — #685c9d #ff8864 #ffd273, #ffae79, [1.07,.79,.69], #293443, #b6896e, #d4a682.
+
+WORLD AND CAMERA
+
+The courtyard is 1260 × 1490 at x=169,z=-120 over a 4400 × 4400 ground plane. Scatter subtle dusty marks and irregular patches of staggered paving. Add two short plaster entrance walls with cream caps, neem trees with forked trunks and several overlapping polygonal green crowns. Build surrounding rows of homes with pastel peach, ochre, sage, coral and sand walls, deep shaded doors, individual teal shutter slats, terracotta tile sunshades, cream balcony balusters, rooftop stair blocks and occasional ribbed dark water tanks. Avoid repetitive identical facades.
+
+Place the player stall at x=0,z=68,yaw=.69 radians. Fifteen neighbors use these [x,z,yaw] triples:
+[480,22,-.82], [340,-183,-.38], [116,-241,.18], [-124,-182,.61], [250,-383,0], [56,-378,0], [480,-360,-.14], [-189,-374,0], [-380,-214,1.57], [-380,14,1.57], [-380,230,1.57], [688,-173,-1.57], [688,233,-1.57], [-209,352,3.14159], [580,355,3.14159].
+Give each neighbor its own vendor, four produce baskets, sacks and eight fabric panels in muted clay, gold, sage or cream. Keep the central aisle open.
+
+Build the player’s 228 × 83 plank tabletop at y=46 with four posts, diagonal braces, fourteen curved striped fabric panels starting around y=162, dipping about 20 units toward the front and ending in gently pointed scallops. Give the fabric a slight breeze. Include two hanging brass pans on thin cords, a weighing scale, steel cash tin with yellow lid, tulsi pot, tied grain sacks, slatted wooden crates and tall woven chilli basket. Use actual geometry. Baskets need tapered sides, alternating wicker hoops and vertical ribs.
+
+Camera forward F=(-sin(angle)*cos(pitch),-sin(pitch),-cos(angle)*cos(pitch)). Eye = focus - distance*F. Home angle 0, pitch .205, distance 590, focus [195,94,16] for width/height >1.1 or [137,94,16] on narrow screens. Add a slow .035-radian idle sway. Play eases toward angle 1.1, pitch .33, distance 302, focus [21,68,84]. This angle is important because the shopper must leave the bag and coins visible. Interpolate with 1-exp(-5*dt), taking the shortest rotation. Allow drag to interrupt. Orbit 360°, pitch .08–.92, wheel, pinch and ± zoom from 135 to 760. Distinguish a tap from a drag at 7 CSS pixels. Pinching must never add produce.
+
+For matching camera framing, use focal length min(1.29h,.674w) on wide home views, min(1.29h,w) on phones. In play let T and B be the bottom of the tip and top of the till as fractions of viewport height. Use f=min(1.32h,1.07w,1.62h*(B-T)). Offset NDC x by .054 on phones, y by 1-T-B+.032. Briefly ease out 13% and raise the framing by .13 NDC during a sale, easing in over .82s and returning from 2.15 to 3.2s. Keep the departing customer’s bag above the controls. Recompute after orientation changes.
+
+PEOPLE AND SMALL MOMENTS
+
+Create articulated faceted people with separate feet, shins, upper legs, torso, arms, hands, neck, head, ears, eyes and hair. Give them warm varied brown skin tones, subtle breathing, footfalls, alternating arms, slight head motion. Women wear colored saris with gold hems and diagonal drapes, contrasting blouses, bangles, bindis and hair buns. Men wear kurtas, light dhotis or trousers, occasional cream caps or scarves and moustaches. Children wear smaller colorful traditional outfits at about .62 scale. The shopkeeper wears vermilion and stands behind the hero table near (-25,38) at scale 1.16.
+
+Six strolling adults and two accompanying children take varied routes in both directions. Keep them clear of the counter. Include a curled sleeping tan dog breathing near the right stall, three sparrows hopping, pecking and occasionally flying, and a chai stand under the parasol with pot, small cups and rising steam. Keep these details quiet and intermittent. No cyclist or intrusive foreground props.
+
+CHECKOUT IS THE HEART OF THE GAME
+
+Use six produce types in this fixed order. Tomato #e74528, Brinjal #69347d, Onion #b84b6f, Potato #c48d52, Lemon #ffc753, Chilli #2f8f4e. Give each a distinctive shape, leaves or stem. In local stall coordinates, six front baskets at x=-92+37*i, z=19 and five rear baskets at x=-75+37*i, z=-16. Rear order is Tomato, Chilli, Onion, Potato, Lemon. Render front piles in layers of 10, 6 and 1. Sold produce stays depleted across orders. Refill after every 17 of each type. Clearing or losing an order restores only its unsold produce.
+
+Project all eleven basket centers into screen space every frame with the actual camera matrix. Pick the nearest matching projected basket on a tap. Both rows and all six footer controls must work. Tapping a vegetable adds one immediately and animates it from the pile into an open cream cloth bag on a front shelf at local (12,53,52). Use a .48s arc, smooth horizontal movement and vertical lift 38*4*t*(1-t). Keep the fruit visible above the rim. Model stitched teal bands, two curved handles, an open dark interior and a gently moving shopkeeper reaching forward.
+
+Place a wooden change tray at local (56,54,52). For each denomination, fly a small gold or silver coin from the cash tin to the tray over .38s with a parabolic arc, then stack coins in rows and play the landing clink. Update the numeric amount without waiting for the animation. Keep the amount exact for large change.
+
+On an exact handover, snapshot the bag, customer and change before resetting the active order. The shopkeeper reaches, the customer smiles and nods, the change is collected, the customer grips the handles around .6s, lifts the bag and walks away after .8s, carrying it attached to the hand. Lakshmi’s child follows her. Keep departing actors separate from the new active shopper. Let the next order be packed immediately. Avoid double credit, vanishing bags, phantom coins or late animation callbacks affecting the next transaction. A customer who runs out of patience leaves empty-handed.
+
+RULES
+
+Endless play. The stopwatch counts up. The prices below correspond to the six vegetables in the given order.
+Easy — [10,15,10,10,5,5], one type, 1–2 of it, notes ₹20/50.
+Medium — [12,14,10,12,6,8], 1–2 distinct types, 1–2 each, notes ₹20/50/100.
+Hard — [13,17,11,14,7,6], 2–3 distinct types, 1–3 each, notes ₹50/100/200.
+Choose a single allowed note at least as large as the bill. Only accept the exact six-count vector and exact change = paid minus bill. Zero change is valid. Add the bill to earnings. Incorrect attempts buzz and give a useful hint, preserving the order. Clear resets vegetables and coins together.
+
+Cycle through Lakshmi, Ravi, Meera, Arun, Radha, Gopal, Anita and Vijay. Their favorite produce indices are [0,4,1,3,2,5,4,3]. Give the first type a 42% chance to use the favorite, otherwise choose randomly. Gopal waits 20 extra seconds. Use each name in the tip and thank-you feedback.
+
+Start Flow at 1. Three consecutive sales raise it by one, capped at 5, then reset streak. On Medium and Hard the chance of the extra type is .42+.1*(Flow-1). Next arrival after (16+random()*5-1.7*Flow) seconds, multiplied by 1.85 if the line has at least four people. Cap the line at eight, keep at least one customer, ease the queue forward and bend the tail around the stall. Patience from arrival is 60+12*difficultyIndex+10*numberAlreadyWaiting seconds plus any bonus. Warn in the last 12s. When the front customer leaves, add one to Left, reset streak, decrease Flow by one to a minimum of 1, and show a fresh order.
+
+Persist maximum earned cash, maximum served and minimum running average seconds per sale under bazaar_best_cash, bazaar_best_served and bazaar_best_speed. Save on successful sales. Handle unavailable localStorage. Restart resets a session, Home returns to the wide view, both preserve records.
+
+GAME UI AND SOUND
+
+Place header, order card and dark tip in one vertical flex stack in normal flow. Header shows Time MM:SS, Speed (elapsed/served), Cash, Best, Served, Line (red at 4+), Flow Lv 1–5, Home and Restart. Allow wrapping on phones. Tags show vegetable art, name and have/need with green matches and red overages including unwanted items. Show Bill, Paid and “Order: X.Xs · Best Speed: Y.Ys · Left: N”. Never overlap these or leave the home title during play.
+
+Anchor a dark ink till to the bottom safe area. Six equally sized cream vegetable buttons have original illustrations, names and difficulty prices. Six warm coin buttons show ₹1, ₹2, ₹5, ₹10, ₹20 and ₹50. Last row shows Clear, Change given ₹X and Hand over. Highlight Hand over vermilion only when ready. Keep thumb controls legible and support short landscape screens.
+
+Use procedural Web Audio, unlocked by the first gesture. A rising pick pop, short filtered cloth rustle, delayed metallic coin clink, three-tone success sound and low mismatch buzz. Add quiet filtered wind, occasional bird calls every 5–13 seconds and distant bells every 24–41 seconds. Pause sound while hidden. Speaker toggles the whole mix and remembers bazaar_muted. No music files or external audio.
+
+Include description, theme-color #49b4ce, Open Graph title, description, type, /bazaar-preview.jpg at 1200×630 and Twitter summary_large_image metadata. Leave canonical commented until a live URL is supplied. The preview path is metadata only. The game must render offline without that file.
+
+CHECK BEFORE DELIVERY
+
+1. Open the actual local HTML in a WebGL2 browser. Check for shader and console errors. Inspect wide desktop, 390×844 and 320×568 portrait, and short landscape views. Inspect all three lights. Verify no network dependency.
+2. Check opening composition, settings scrolling, immersive toggle, mute, Play transition, zoom limits, drag and pinch. Inspect checkout halfway through a pick and at .6s and 2s after handover. Ensure the shopper’s head and till do not hide the bag or tray.
+3. Tap all eleven baskets after orbit and zoom. Verify each maps to the right vegetable. Check overpacking, unwanted produce, Clear during flight, zero change, overpayment, underpayment, double taps and rapid next-order input.
+4. Test an Easy two-tomato order with ₹50 paid. Bill ₹20, correct change ₹30. ₹20 alone must fail. Adding ₹10 succeeds exactly once. Cash increases by ₹20. Watch the bag leave and both tomatoes stay depleted.
+5. Simulate at least 120 correct sales per difficulty. Verify affordable notes, Flow 5 after twelve consecutive successes, a departure lowering Flow to 4, patience, restocking and persisted records. Keep fixtures and simulated records out of the delivered game.
+6. Return the tested bazaar.html and a short, candid summary of checks actually completed. If something could not be verified, say so. Do not add unrelated systems.

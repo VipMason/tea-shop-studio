@@ -1,0 +1,42 @@
+*{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{font:15px/1.4 "PingFang SC","Microsoft Yahei",sans-serif;--sky:#ffe6b7;--bg:#ffefd1;--ink:#593228;--tint:#f8cf9c;--btn:#bd4427;--on:#fff9df;--plate:#fff9e8;--shade:#ac6b45;--lit:#ffb638;background:#263134;color:var(--ink)}
+.span{--sky:#a7dce8;--bg:#e5f2ed;--ink:#133953;--tint:#add8dc;--btn:#125782;--plate:#f4fcf4;--shade:#6896a8;--lit:#ffad31}
+.grove{--sky:#19243c;--bg:#142a31;--ink:#fceac1;--tint:#386357;--btn:#e2bc68;--on:#233439;--plate:#254342;--shade:#0a1926;--lit:#ffdb6b}
+main{width:100%;height:100%;max-width:540px;max-width:min(540px,72vh);margin:auto;position:relative;display:flex;flex-direction:column;background:linear-gradient(var(--sky),var(--bg) 65%);padding-top:var(--top,14px);padding-bottom:12px;padding-bottom:calc(12px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));overflow:hidden}
+header,#stats,#brand,#keys,#prompt{flex:none;text-align:center;margin:0 12px}
+header,#stats,.row{display:flex;align-items:center;justify-content:space-between}
+header{height:42px}strong{font-size:15px;letter-spacing:1px}
+button{font:inherit;color:inherit;font-weight:bold;border:0;background:var(--plate);border-radius:14px;min-height:45px;padding:7px 8px;cursor:pointer;box-shadow:0 3px 0 var(--shade);position:relative;white-space:pre-line}
+button:active{transform:translateY(2px);box-shadow:none}
+button:disabled{opacity:.55;cursor:default}
+header button{width:42px;min-height:39px;font-size:19px;border-radius:50%}
+small{font-weight:700;letter-spacing:4px}
+h1,h2{margin:4px 0;line-height:1.2}
+h1{font-size:44px;font-size:min(12vw,6.8vh,60px);letter-spacing:4px;font-weight:1000;text-shadow:0 3px var(--plate)}
+.grove h1{font-family:serif;text-shadow:0 2px #111,0 0 24px #f6d39164}
+#brand{margin-top:3vh}
+#arena{flex:1;position:relative;min-height:0}
+canvas{position:absolute;width:100%;height:100%;left:0;top:0;touch-action:none}
+#stats{border-radius:14px;background:var(--plate);padding:9px 11px;margin-top:10px;font-weight:700;font-size:14px}
+#stats span{flex:auto}#stats span+span{border-left:1px solid var(--tint)}
+#prompt{font-size:14px;line-height:1.4;min-height:36px;display:flex;align-items:center;justify-content:center;font-weight:600;white-space:pre-line}
+#keys{padding-bottom:6px}#storage:empty{display:none}#storage{font-size:11px;text-align:center}
+.row{margin-top:8px;align-items:stretch}
+.row button{flex:1;min-width:0}
+.row button+button{margin-left:6px}
+.main{background:var(--btn);color:var(--on)}
+.alt{background:var(--tint)}
+.active{outline:3px solid var(--lit);outline-offset:-3px}
+#keys .big{height:58px;font-size:19px;letter-spacing:2px}
+#keys .tile{font-size:14px;line-height:1.22;padding:4px 0;min-height:53px}
+aside{position:absolute;top:var(--top,12px);left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background:rgba(12,21,34,.46);padding:14px;z-index:4}
+article{text-align:center;background:var(--bg);border:2px solid var(--tint);border-radius:26px;padding:23px 16px;max-width:410px;width:100%;max-height:100%;overflow:auto;touch-action:pan-y}
+article *{touch-action:pan-y}
+h2{font-size:26px;margin:10px 0}
+#details{margin:14px 0;white-space:pre-line;font-size:15px;line-height:1.72}
+#choices .row button{font-size:14px;line-height:1.4}
+footer{margin-top:18px;opacity:.73;font-size:11px}
+@media(max-height:700px){#brand{margin-top:1vh}header{height:36px}header button{min-height:34px;width:36px;padding:3px}#stats{margin-top:6px;padding:5px;font-size:13px}#keys .tile{font-size:13px;min-height:42px}#prompt{font-size:13px;min-height:26px}.row{margin-top:6px}button{min-height:40px;padding:5px}#keys .big{height:47px}article{padding:13px}#details{margin:8px 0}footer{margin-top:10px}}
+@media(max-width:359px){#keys .tile{font-size:12px}#keys button{font-size:13px}#keys,#stats,header,#prompt{margin-left:7px;margin-right:7px}#prompt{font-size:12px}}

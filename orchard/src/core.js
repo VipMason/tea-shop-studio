@@ -1,0 +1,86 @@
+const Game=(function(){
+ const levels=['初开张','早市','落雨天','花果节','午后茶','赶集日','灯会','丰收宴']
+ const goods=['青茶','鲜奶','橙子','草莓','蜜桃','珍珠']
+ const menu=[['云朵奶茶','01'],['香橙茶','02'],['莓莓奶','13'],['橙香奶绿','012'],['桃桃青茶','04'],['桃莓奶','134'],['珍珠奶茶','015'],['蜜桃啵啵','145'],['双果茶','023'],['桃橙啵啵','0245'],['莓果珍奶','0135']]
+ const events=['新手日 · 首位客人不限时','双人桌 · 同时接两单','雨天 · 热茶额外赚 3 贝','花果节 · 鲜果加价 4 贝','下午茶 · 金牌再奖 3 贝','赶集日 · 客人耐心减 3 秒','灯会 · 珍珠加价 5 贝','丰收宴 · 连单奖励翻倍']
+ function extra(n,q){
+  return n===2&&q.recipe.includes('0')?3:n===3&&/[234]/.test(q.recipe)?4:n===6&&q.recipe.includes('5')?5:0
+ }
+ function make(n,p){
+   let max=[2,3,4,5,6,8,9,11][n],len=5+n
+   let orders=Array.from({length:len},(_,i)=>i===0?max-1:(i*7+n*3+i*i+Math.floor(i/2))%max)
+   if(!n)orders=[0,1,0,1,1]
+   const s={n,tools:p.tools.slice(),len,orders,queue:[],next:0,selected:0,earn:0,hits:0,combo:0,perfect:0,spills:0,time:0,toast:'',life:0,done:false}
+   refill(s);return s
+ }
+ function refill(s){
+  while(s.next<s.len&&s.queue.length<(s.n?2:1)){
+   let i=s.next++,m=menu[s.orders[i]],pat=28-s.n*1.6+s.tools[0]*3-(s.n===5?3:0)
+   s.queue.push({name:m[0],recipe:m[1],id:i,bag:'',heat:0,brew:false,limit:pat,pat})
+  }
+  s.done=!s.queue.length
+  s.selected=0
+ }
+ function message(s,msg){s.toast=msg;s.life=1.05}
+ function finish(s,index,ok,fine){
+  const q=s.queue[index]
+  if(ok){
+   s.combo++;s.hits++;s.perfect+=Number(fine)
+   let money=8+q.recipe.length*2+(fine?(s.n===4?8:5):0)+Math.min(4,s.combo-1)*(s.n===7?2:1)+s.tools[2]+extra(s.n,q)
+   s.earn+=money;message(s,(fine?'金牌出品':'顺利出杯')+'  ＋'+money+' 贝')
+  }else{s.combo=0;message(s,'顾客离开了，先做快超时的订单')}
+  s.queue.splice(index,1);refill(s)
+ }
+ function bounds(s){const w=.145+s.tools[1]*.035-s.n*.006;return [.56-w,.56+w]}
+ function tick(s,dt){
+  if(s.done)return
+  s.life=Math.max(0,s.life-dt);s.time+=dt
+  for(let i=s.queue.length-1;i>=0;i--){
+   let q=s.queue[i]
+   if(q.brew)q.heat+=dt*(.34+.022*s.n)
+   if(q.heat>=1){q.heat=0;q.brew=false;s.spills++;s.combo=0;message(s,'煮过头了，材料保留，重新开煮')}
+   if(!s.n&&!q.id)continue
+   q.pat-=dt*(i===s.selected?1:.64)
+   if(q.pat<=0)finish(s,i,false,false)
+  }
+ }
+ function act(s,key){
+   if(s.done)return
+   if(key==='swap'&&s.queue.length>1){s.selected=1-s.selected;return}
+   const q=s.queue[s.selected]
+   if(key==='undo'&&!q.brew){q.bag=q.bag.slice(0,-1);return}
+   if(key==='cook'){
+    if(q.brew){
+      if(q.heat<.2){message(s,'再等一会，至少煮到白线');return}
+      let b=bounds(s);finish(s,s.selected,true,q.heat>=b[0]&&q.heat<=b[1]);return
+    }
+    if(q.bag.split('').sort().join('')!==q.recipe){message(s,'按订单补齐材料，多放了可撤回');return}
+    q.brew=true;q.heat=0;s.life=0;return
+   }
+   if(!q.brew&&typeof key==='number'&&key>=0&&key<=[2,3,3,4,4,5,5,5][s.n]&&q.bag.length<q.recipe.length){q.bag+=key;s.life=0}
+ }
+ function touch(s,x,y){
+   if(y>251&&y<319){
+    const i=[40,78,116,274,312,350].findIndex(a=>Math.abs(x-a)<=19)
+    if(i>=0&&i<=[2,3,3,4,4,5,5,5][s.n])act(s,i)
+   }else if(y>125&&y<218&&x>222&&s.queue.length>1)act(s,'swap')
+ }
+ function ui(s){
+   let q=s.queue[s.selected],need=Math.ceil(s.len*.65)
+   const choices=goods.map((g,i)=>[i,g+(q.bag.includes(i)?' ✓':''),'tile'+(q.bag.includes(i)?' alt':''),q.brew||i>[2,3,3,4,4,5,5,5][s.n]])
+   return {stats:['出杯 '+s.hits+'/'+need,'贝币 '+s.earn,'待客 '+(s.len-s.next+s.queue.length)],
+    msg:s.life?s.toast:!q.brew&&!q.bag&&s.n&&s.time<4?events[s.n]:q.brew?'指针进金色区，点「出杯」多赚 5 贝':q.bag.length?'杯中 · '+q.bag.split('').map(i=>goods[i]).join(' + '):'照配方点材料，顺序不限',
+    rows:[choices.slice(0,3),choices.slice(3),[['undo','撤回','',q.brew||!q.bag],['swap','换客','alt',s.queue.length<2],['cook',q.brew?'出杯':'开煮','main']]]}
+ }
+ function end(s){
+  const won=s.hits>=Math.ceil(s.len*.65)
+  const stars=won?1+Number(s.hits===s.len)+Number(s.earn>=s.len*18):0
+  return {stars,text:'招待 '+s.hits+' / '+s.len+' 位 · 金牌 '+s.perfect+' 杯\n今日收入 '+s.earn+' 贝 · 溢锅 '+s.spills+' 次\n'+(won?'全员送达、收入满 '+s.len*18+' 贝各加一星':'至少送出 '+Math.ceil(s.len*.65)+' 杯即可过关')}
+ }
+ function workshop(p,total){
+  const left=total-p.tools.reduce((a,b)=>a+b*(b+1)/2,0)
+  return {text:'可用 '+left+' 星 · 重玩提星可补差额',list:p.tools.map((n,i)=>[[i,['软沙发 · 耐心 +3 秒','铜壶 · 金色区变宽','新招牌 · 每杯 +1 贝'][i]+'\n等级 '+n+(n===3?' · 已满':'  升级需 '+(n+1)+' 星'),n<3&&left>n?'main':'',n>=3||left<=n]])}
+ }
+ return {levels,goods,make,act,ui,end,tick,bounds,workshop,touch,extra,guide:s=>events[s.n]+'\n至少招待 '+Math.ceil(s.len*.65)+' 位。全员送达和高收入各加一星。',help:'按上方配方点选原料，点开煮。\n过白线就能出杯，落在金色区额外加价。\n第二天起可换客，两杯能同时煮。\n优先照顾耐心条快耗尽的客人。\n每天招待至少 65% 的客人即可晋级。',intro:'调配果茶，经营山脚下的八天小集'}
+})()
+if(typeof module!=='undefined')module.exports=Game
