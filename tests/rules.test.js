@@ -256,6 +256,51 @@ test('v2 熟客：第3次光顾小费×1.15', () => {
   assert.equal(play(2),base+5,'第2次光顾：基数×100%+金牌5')
   assert.equal(play(3),Math.round((base+5)*1.15),'第3次光顾小费×1.15（取整）')
 })
+test('v2 双顾客切换：站进度与精准度互不覆盖',()=>{
+ const r=O.make(1,{tools:[0,0,0]}) // 第2天，双顾客
+ const a=r.queue[0],b=r.queue[1]
+ assert.ok(a!==b&&r.queue.length===2,'第2天双顾客在场')
+ // 顾客A推进到站2
+ O.act(r,'base:'+a.recipe.tea)
+ if(a.recipe.milk)O.act(r,'milk')
+ const aStation=a.station,aAcc=a.accuracy
+ assert.equal(aStation,2,'A推进到奶站')
+ O.act(r,'swap')
+ assert.equal(r.selected,1,'swap 切到顾客B')
+ // 顾客B做点别的
+ const bAccBefore=b.accuracy
+ O.act(r,'base:'+(b.recipe.tea===0?1:0)) // B选错
+ assert.ok(b.accuracy<bAccBefore,'B的精准度被扣')
+ assert.equal(b.station,0,'B选错停在茶底站')
+ O.act(r,'swap')
+ assert.equal(r.selected,0,'切回顾客A')
+ assert.equal(a.station,aStation,'A的站进度不丢')
+ assert.equal(a.accuracy,aAcc,'A的精准度未被B影响')
+})
+test('v2 火候中切换再切回，火候进度保留',()=>{
+ const r=O.make(1,{tools:[0,0,0]}) // 第2天，双顾客
+ const a=r.queue[0],b=r.queue[1]
+ // A进入火候
+ O.act(r,'base:'+a.recipe.tea)
+ if(a.recipe.milk)O.act(r,'milk')
+ a.recipe.fruits.forEach(f=>O.act(r,'fruit:'+f))
+ if(a.recipe.top>=0)O.act(r,'top:'+a.recipe.top)
+ else O.act(r,'skip')
+ O.act(r,'brew')
+ assert.ok(a.brew)
+ O.tick(r,.3) // 加热一点
+ const heatBefore=a.heat
+ assert.ok(heatBefore>0,'火候在走')
+ O.act(r,'swap') // 切到B（B未开煮）
+ const bHeat=b.heat
+ O.tick(r,.1)
+ O.act(r,'swap') // 切回A
+ assert.equal(a.brew,true,'切走期间A保持煮')
+ assert.equal(b.heat,bHeat,'B未煮不受A影响（每杯 heat 独立）')
+ // P1：tick 遍历全部 brew 杯加热，切走的那杯继续煮；进度只增不丢
+ assert.equal(a.heat,heatBefore+.1*(.34+.022*r.n),'切走期间A继续加热，进度不丢')
+ assert.ok(a.heat<=1,'未煮过头')
+})
 test('v2 小费经济：收入=基数(rlen)×精准度/100，保底50%', () => {
   const pour=(r,q)=>{ // 完整走 5 站到开煮（云朵奶茶无果无料需 skip）
     O.act(r,'base:'+q.recipe.tea)
