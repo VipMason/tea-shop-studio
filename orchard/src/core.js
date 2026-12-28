@@ -1,10 +1,26 @@
 const Game=(function(){
  const levels=['初开张','早市','落雨天','花果节','午后茶','赶集日','灯会','丰收宴']
  const goods=['青茶','鲜奶','橙子','草莓','蜜桃','珍珠']
- const menu=[['云朵奶茶','01'],['香橙茶','02'],['莓莓奶','13'],['橙香奶绿','012'],['桃桃青茶','04'],['桃莓奶','134'],['珍珠奶茶','015'],['蜜桃啵啵','145'],['双果茶','023'],['桃橙啵啵','0245'],['莓果珍奶','0135']]
+ const teaBases=['青茶','红茶','乌龙']
+ const toppings=['珍珠','芋圆','啵啵']
+ const customerPrefs=[] // v2 占位：Task 3 填充 8 位顾客偏好
+ const menu=[
+  {name:'云朵奶茶',tea:0,milk:1,fruits:[],top:-1},
+  {name:'香橙茶',tea:0,milk:0,fruits:[2],top:-1},
+  {name:'莓莓奶',tea:1,milk:1,fruits:[3],top:-1},
+  {name:'橙香奶绿',tea:0,milk:1,fruits:[2],top:-1},
+  {name:'桃桃青茶',tea:0,milk:0,fruits:[4],top:-1},
+  {name:'桃莓奶',tea:1,milk:1,fruits:[3,4],top:-1},
+  {name:'珍珠奶茶',tea:0,milk:1,fruits:[],top:0},
+  {name:'蜜桃啵啵',tea:2,milk:1,fruits:[4],top:0},
+  {name:'双果茶',tea:0,milk:0,fruits:[2,3],top:-1},
+  {name:'桃橙啵啵',tea:0,milk:0,fruits:[2,4],top:0},
+  {name:'莓果珍奶',tea:0,milk:1,fruits:[3],top:0}
+ ]
  const events=['新手日 · 首位客人不限时','双人桌 · 同时接两单','雨天 · 热茶额外赚 3 贝','花果节 · 鲜果加价 4 贝','下午茶 · 金牌再奖 3 贝','赶集日 · 客人耐心减 3 秒','灯会 · 珍珠加价 5 贝','丰收宴 · 连单奖励翻倍']
  function extra(n,q){
-  return n===2&&q.recipe.includes('0')?3:n===3&&/[234]/.test(q.recipe)?4:n===6&&q.recipe.includes('5')?5:0
+  const r=q.recipe
+  return n===2&&r.tea===0?3:n===3&&r.fruits.length>0?4:n===6&&r.top===0?5:0
  }
  function make(n,p){
    let max=[2,3,4,5,6,8,9,11][n],len=5+n
@@ -16,7 +32,7 @@ const Game=(function(){
  function refill(s){
   while(s.next<s.len&&s.queue.length<(s.n?2:1)){
    let i=s.next++,m=menu[s.orders[i]],pat=28-s.n*1.6+s.tools[0]*3-(s.n===5?3:0)
-   s.queue.push({name:m[0],recipe:m[1],id:i,bag:'',heat:0,brew:false,limit:pat,pat})
+   s.queue.push({name:m.name,recipe:{name:m.name,tea:m.tea,milk:m.milk,fruits:m.fruits.slice(),top:m.top},id:i,bag:'',heat:0,brew:false,limit:pat,pat,station:0,accuracy:100,perfect:false})
   }
   s.done=!s.queue.length
   s.selected=0
@@ -81,6 +97,6 @@ const Game=(function(){
   const left=total-p.tools.reduce((a,b)=>a+b*(b+1)/2,0)
   return {text:'可用 '+left+' 星 · 重玩提星可补差额',list:p.tools.map((n,i)=>[[i,['软沙发 · 耐心 +3 秒','铜壶 · 金色区变宽','新招牌 · 每杯 +1 贝'][i]+'\n等级 '+n+(n===3?' · 已满':'  升级需 '+(n+1)+' 星'),n<3&&left>n?'main':'',n>=3||left<=n]])}
  }
- return {levels,goods,make,act,ui,end,tick,bounds,workshop,touch,extra,guide:s=>events[s.n]+'\n至少招待 '+Math.ceil(s.len*.65)+' 位。全员送达和高收入各加一星。',help:'按上方配方点选原料，点开煮。\n过白线就能出杯，落在金色区额外加价。\n第二天起可换客，两杯能同时煮。\n优先照顾耐心条快耗尽的客人。\n每天招待至少 65% 的客人即可晋级。',intro:'调配果茶，经营山脚下的八天小集'}
+ return {levels,goods,teaBases,toppings,customerPrefs,recipes:menu,make,act,ui,end,tick,bounds,workshop,touch,extra,guide:s=>events[s.n]+'\n至少招待 '+Math.ceil(s.len*.65)+' 位。全员送达和高收入各加一星。',help:'按上方配方点选原料，点开煮。\n过白线就能出杯，落在金色区额外加价。\n第二天起可换客，两杯能同时煮。\n优先照顾耐心条快耗尽的客人。\n每天招待至少 65% 的客人即可晋级。',intro:'调配果茶，经营山脚下的八天小集'}
 })()
 if(typeof module!=='undefined')module.exports=Game
