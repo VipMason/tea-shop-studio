@@ -1,5 +1,19 @@
 const Scene=(function(){
  const ink='#58332a',milk='#fff6de',green='#276251'
+ // v2 配方卡：图形图标链（茶底杯→奶瓶→果→料），全程可见不考记忆
+ function recipeCard(x,y,recipe){
+  const icons=[]
+  icons.push(teaBaseIcon(recipe.tea))
+  if(recipe.milk)icons.push(milkIcon())
+  recipe.fruits.forEach(f=>icons.push(fruitIcon(f)))
+  if(recipe.top>=0)icons.push(topIcon(recipe.top))
+  icons.forEach((icon,i)=>at(x+i*34,y,1,0,icon))
+ }
+ // 偏好气泡文本：爱X、讨厌Y（显性显示，不用记）
+ function prefsText(customer){
+  const p=Game.customerPrefs[customer]
+  return (p.like>=0?'爱'+Game.goods[p.like]+' ':'')+(p.dislike>=0?'讨厌'+Game.goods[p.dislike]:'')
+ }
  function fruit(x,y,k,s){
   at(x,y,s,0,()=>{
    if(k===0){for(let d of [-1,1]){oval(6*d,0,6,15,green,d*.7);path([0,9,d*12,-7],'#c7da71',1.5)}}
@@ -64,8 +78,9 @@ const Scene=(function(){
     if(other.brew)rect(224,155,133*other.heat,5,'#f6bb21')
    }
    box(30,40,330,79,19,'#985032');box(30,36,330,79,19,milk)
-   label(q.name+'  ·  '+(Game.rlen(q.recipe)*2+8+s.tools[2]+Game.extra(s.n,q))+' 贝',195,55,22,ink)
-   label(Game.v1str(q.recipe).split('').map(i=>Game.goods[i]).join('   +   '),195,84,22,green)
+   label(prefsText(q.customer),195,30,14,ink) // 偏好气泡（订单卡上方）
+   label(q.name+'  ·  '+(8+Game.rlen(q.recipe)*2+Game.extra(s.n,q))+' 贝',195,55,22,ink)
+   recipeCard(195-(q.recipe.milk+q.recipe.fruits.length+(q.recipe.top>=0?1:0))*17,88,q.recipe) // 配方卡：图形图标链
    box(50,101,290,6,3,'#efdbba');rect(50,101,290*q.pat/q.limit,6,q.pat/q.limit>.25?'#69a760':'#d64c31')
   }
   rect(-250,245,900,380,'#b36137');for(let i=0;i<7;i++){rect(-220,245+i*32,850,28,'#e6a461');rect(-220,245+i*32,850,3,'#ffd594')}
@@ -79,9 +94,8 @@ const Scene=(function(){
   }else{
     oval(195,316,54,9,'#984e2c')
     path([158,222,232,222,221,315,170,315],'#fffcdf')
-    let h=q.brew?76:q.bag.length*13
-    rect(171,310-h,48,h,q.bag.includes('3')?'#ff8077':'#faa932')
-    q.bag.split('').forEach((n,i)=>fruit(184+i%2*21,296-floor(i/2)*25,+n,.75))
+    let h=q.brew||q.station>=4?76:q.station*19 // 站推进即灌杯：0空→4满
+    rect(171,310-h,48,h,q.recipe.fruits.indexOf(3)>=0?'#ff8077':'#faa932')
     box(154,218,82,11,5,green)
     if(q.brew)for(let j=0;j<4;j++)oval(170+15*j,210-(t*38+j*12)%47,4,8,'#fff7ccaa')
     for(let i=0;i<6;i++){c.globalAlpha=i>[2,3,3,4,4,5,5,5][s.n]?.32:1;fruit(i<3?40+i*38:274+(i-3)*38,286+sin(i)*6,i,1.16);c.globalAlpha=1}

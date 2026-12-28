@@ -91,6 +91,40 @@ test('v2 ui()：返回 station/rows/hint，站0显示茶底按钮组',()=>{
  O.act(r,'base:'+r.queue[0].recipe.tea)
  assert.equal(O.ui(r).station,1,'推进后 station 同步')
 })
+test('v2 ui()：站0返回茶底按钮组，站1返回奶按钮组',()=>{
+ const r=O.make(0,{tools:[0,0,0]})
+ const ui0=O.ui(r)
+ assert.ok(ui0.station===0,'站0')
+ assert.ok(ui0.rows.some(row=>row.some(b=>b[0].indexOf('base:')===0)),'有茶底按钮')
+ const q=r.queue[0]
+ O.act(r,'base:'+q.recipe.tea)
+ const ui1=O.ui(r)
+ assert.ok(ui1.station===1,'站1')
+ if(q.recipe.milk)assert.ok(ui1.rows.some(row=>row.some(b=>b[0]==='milk')),'有加奶按钮')
+ else assert.ok(ui1.rows.some(row=>row.some(b=>b[0]==='skip')),'不需要奶时有跳过')
+})
+test('v2 ui() prefs：当前顾客偏好文本（爱X、讨厌Y）',()=>{
+ const r=O.make(0,{tools:[0,0,0]})
+ const q=r.queue[0],p=O.customerPrefs[q.customer]
+ const prefs=O.ui(r).prefs
+ assert.ok(typeof prefs==='string'&&prefs.indexOf(p.name)>=0,'含顾客名')
+ if(p.like>=0)assert.ok(prefs.indexOf('爱'+O.goods[p.like])>=0,'爱料在文本中')
+ if(p.dislike>=0)assert.ok(prefs.indexOf('讨厌'+O.goods[p.dislike])>=0,'讨厌料在文本中')
+})
+test('v2 touch()：与分站同路发字符串键，不落 v1 数字点料',()=>{
+ const r=O.make(0,{tools:[0,0,0]}),q=r.queue[0] // 云朵奶茶 tea0/milk1/无果无料
+ assert.equal(q.recipe.tea,0,'day0 首客茶底青茶')
+ O.touch(r,40,286) // 槽位0=青茶 → base:0
+ assert.equal(q.station,1,'槽位0发 base:0 推进奶站')
+ assert.equal(q.accuracy,100,'选对回补+12（初始100封顶）')
+ O.touch(r,78,286) // 槽位1=鲜奶 → milk
+ assert.equal(q.station,2,'槽位1发 milk 推进果站')
+ assert.equal(q.accuracy,100,'奶站做对+12 封顶')
+ const before=q.accuracy
+ O.touch(r,116,286) // 槽位2=橙子 → fruit:2，当前站2但云朵奶茶无果
+ assert.equal(q.station,2,'站不符不推进')
+ assert.equal(q.accuracy,before-12,'站不符按 act 常规判错 −12')
+})
 test('八天真实点单路径均可三星，切换不丢配料',()=>{
  for(let n=0;n<8;n++){
   const r=O.make(n,{tools:[0,0,0]})
