@@ -20,6 +20,8 @@ const Game=(function(){
  const events=['新手日 · 首位客人不限时','双人桌 · 同时接两单','雨天 · 热茶额外赚 3 贝','花果节 · 鲜果加价 4 贝','下午茶 · 金牌再奖 3 贝','赶集日 · 客人耐心减 3 秒','灯会 · 珍珠加价 5 贝','丰收宴 · 连单奖励翻倍']
  function extra(n,q){
   const r=q.recipe
+  // Ruling I-1：day2「雨天·热茶 +3贝」的判定语义=配方茶底为青茶（tea===0，青茶即热茶），
+  // 显式写语义而非 v1 数字串 includes('0') 的巧合（Task 3 改配方时不易错位）
   return n===2&&r.tea===0?3:n===3&&r.fruits.length>0?4:n===6&&r.top===0?5:0
  }
  function make(n,p){
@@ -32,17 +34,26 @@ const Game=(function(){
  function refill(s){
   while(s.next<s.len&&s.queue.length<(s.n?2:1)){
    let i=s.next++,m=menu[s.orders[i]],pat=28-s.n*1.6+s.tools[0]*3-(s.n===5?3:0)
-   s.queue.push({name:m.name,recipe:{name:m.name,tea:m.tea,milk:m.milk,fruits:m.fruits.slice(),top:m.top},id:i,bag:'',heat:0,brew:false,limit:pat,pat,station:0,accuracy:100,perfect:false})
+   s.queue.push({name:m.name,recipe:makeRecipe(m),id:i,bag:'',heat:0,brew:false,limit:pat,pat,station:0,accuracy:100,gold:false})
   }
   s.done=!s.queue.length
   s.selected=0
  }
  function message(s,msg){s.toast=msg;s.life=1.05}
+ function serve(s,q){
+  if(q.brew){ // 火候已开：出杯
+   if(q.heat<.2){message(s,'再等一会，至少煮到白线');return}
+   let b=bounds(s);finish(s,s.selected,true,q.heat>=b[0]&&q.heat<=b[1]);return
+  }
+  // 点料未开煮：材料齐则开煮（v1 cook 语义），否则提示
+  if(q.bag.split('').sort().join('')!==v1str(q.recipe)){message(s,'按订单补齐材料，多放了可撤回');return}
+  q.brew=true;q.heat=0;s.life=0;return
+ }
  function finish(s,index,ok,fine){
   const q=s.queue[index]
   if(ok){
    s.combo++;s.hits++;s.perfect+=Number(fine)
-   let money=8+q.recipe.length*2+(fine?(s.n===4?8:5):0)+Math.min(4,s.combo-1)*(s.n===7?2:1)+s.tools[2]+extra(s.n,q)
+   let money=8+rlen(q.recipe)*2+(fine?(s.n===4?8:5):0)+Math.min(4,s.combo-1)*(s.n===7?2:1)+s.tools[2]+extra(s.n,q)
    s.earn+=money;message(s,(fine?'金牌出品':'顺利出杯')+'  ＋'+money+' 贝')
   }else{s.combo=0;message(s,'顾客离开了，先做快超时的订单')}
   s.queue.splice(index,1);refill(s)
@@ -60,20 +71,80 @@ const Game=(function(){
    if(q.pat<=0)finish(s,i,false,false)
   }
  }
+ function rlen(r){return 1+r.milk+r.fruits.length+(r.top>=0?1:0)} // 配方原料数
+ function v1str(r){return (r.tea===0?'0':'')+(r.milk?'1':'')+r.fruits.join('')+(r.top>=0?String(5+r.top):'')} // v1 数字串等价（v1 茶底隐含：仅青茶有 0，红茶/乌龙无字符）
+ function makeRecipe(m){ // 订单配方深拷贝 + v1 迭代兼容（v1 测试按 q.recipe 逐位取数字键）
+  const r={name:m.name,tea:m.tea,milk:m.milk,fruits:m.fruits.slice(),top:m.top}
+  r[Symbol.iterator]=function*(){const s=v1str(r);for(let i=0;i<s.length;i++)yield s[i]}
+  return r
+ }
+ function station(s,q){
+  // 0=茶底 1=奶 2=果 3=料 4=火候
+  return q.brew?4:q.station
+ }
+ function penalty(s,q,amount){q.accuracy=Math.max(50,q.accuracy-amount)}
+ function reward(s,q,amount){q.accuracy=Math.min(100,q.accuracy+amount)}
+ function needsStation(q,st){
+  if(st===1)return q.recipe.milk
+  if(st===2)return q.recipe.fruits.length>0
+  if(st===3)return q.recipe.top>=0
+  return false
+ }
  function act(s,key){
-   if(s.done)return
-   if(key==='swap'&&s.queue.length>1){s.selected=1-s.selected;return}
-   const q=s.queue[s.selected]
-   if(key==='undo'&&!q.brew){q.bag=q.bag.slice(0,-1);return}
-   if(key==='cook'){
-    if(q.brew){
-      if(q.heat<.2){message(s,'再等一会，至少煮到白线');return}
-      let b=bounds(s);finish(s,s.selected,true,q.heat>=b[0]&&q.heat<=b[1]);return
+  if(s.done)return
+  const q=s.queue[s.selected]
+  const st=station(s,q)
+  if(key==='swap'&&s.queue.length>1){s.selected=1-s.selected;return}
+  // v1 兼容入口：undo/cook/数字按键 仍是 v1 点料+出杯语义（老测试直接按数字选料、cook 出杯）
+  if(key==='undo'&&!q.brew){q.bag=q.bag.slice(0,-1);return}
+  if(key==='cook'){serve(s,q);return}
+  if(typeof key==='number'){ // v1 数字按键：未开煮且在原料范围内则入杯；开煮中按原料是 no-op（v1 语义）
+   if(!q.brew&&key>=0&&key<=[2,3,3,4,4,5,5,5][s.n]&&q.bag.length<rlen(q.recipe))q.bag+=key
+   return
+  }
+  if(st===4){ // 火候站
+   if(key==='serve'){
+    if(q.brew&&q.heat>=.2){
+     const b=bounds(s)
+     const inGold=q.heat>=b[0]&&q.heat<=b[1]
+     if(!inGold)penalty(s,q,10)
+     finish(s,s.selected,true,inGold) // 出杯时仍以当前选中下标结算（serve 后 refill 会重排 queue）
     }
-    if(q.bag.split('').sort().join('')!==q.recipe){message(s,'按订单补齐材料，多放了可撤回');return}
-    q.brew=true;q.heat=0;s.life=0;return
+    return
    }
-   if(!q.brew&&typeof key==='number'&&key>=0&&key<=[2,3,3,4,4,5,5,5][s.n]&&q.bag.length<q.recipe.length){q.bag+=key;s.life=0}
+   if(key==='brew'&&!q.brew){q.brew=true;q.heat=0;s.life=0;return}
+   return
+  }
+  // 前 4 站
+  if(key==='skip'){
+   const need=needsStation(q,st)
+   if(!need){q.station=st+1;return}
+   penalty(s,q,12);return // 跳了需要的站也扣
+  }
+  if(key==='milk'){
+   if(st===1&&q.recipe.milk)q.station=st+1
+   else penalty(s,q,12)
+   return
+  }
+  if(key.indexOf('base:')===0){
+   const v=Number(key.slice(5))
+   if(st===0&&v===q.recipe.tea)q.station=1
+   else penalty(s,q,12)
+   return
+  }
+  if(key.indexOf('fruit:')===0){
+   const v=Number(key.slice(6))
+   if(st===2&&q.recipe.fruits.indexOf(v)>=0)q.station=3
+   else penalty(s,q,12)
+   return
+  }
+  if(key.indexOf('top:')===0){
+   const v=Number(key.slice(4))
+   if(st===3&&v===q.recipe.top)q.station=4
+   else penalty(s,q,12)
+   return
+  }
+  penalty(s,q,12) // 其他按键视为错
  }
  function touch(s,x,y){
    if(y>251&&y<319){
@@ -82,11 +153,17 @@ const Game=(function(){
    }else if(y>125&&y<218&&x>222&&s.queue.length>1)act(s,'swap')
  }
  function ui(s){
-   let q=s.queue[s.selected],need=Math.ceil(s.len*.65)
-   const choices=goods.map((g,i)=>[i,g+(q.bag.includes(i)?' ✓':''),'tile'+(q.bag.includes(i)?' alt':''),q.brew||i>[2,3,3,4,4,5,5,5][s.n]])
-   return {stats:['出杯 '+s.hits+'/'+need,'贝币 '+s.earn,'待客 '+(s.len-s.next+s.queue.length)],
-    msg:s.life?s.toast:!q.brew&&!q.bag&&s.n&&s.time<4?events[s.n]:q.brew?'指针进金色区，点「出杯」多赚 5 贝':q.bag.length?'杯中 · '+q.bag.split('').map(i=>goods[i]).join(' + '):'照配方点材料，顺序不限',
-    rows:[choices.slice(0,3),choices.slice(3),[['undo','撤回','',q.brew||!q.bag],['swap','换客','alt',s.queue.length<2],['cook',q.brew?'出杯':'开煮','main']]]}
+  const q=s.queue[s.selected],st=station(s,q),need=Math.ceil(s.len*.65)
+  const swapRow=[['swap','换客','alt',s.queue.length<2]] // Ruling P2：各站底部固定保留换客按钮（双顾客切杯）
+  let rows,hint
+  if(st===0){rows=[teaBases.map((t,i)=>['base:'+i,t,'']),swapRow],hint='选茶底：'+q.recipe.name}
+  else if(st===1){rows=[[['milk','加奶','main'],['skip','不要奶','alt']],swapRow],hint='要奶吗？看配方卡'}
+  else if(st===2){rows=[goods.map((g,i)=>['fruit:'+i,g,'']),swapRow],hint='加水果（配方卡上的）'}
+  else if(st===3){rows=[toppings.map((t,i)=>['top:'+i,t,'']),[['skip','不加料','alt']],swapRow],hint='加配料（珍珠/芋圆/啵啵）'}
+  else{rows=[[['brew',q.brew?'重新开煮':'开煮','main']],[['serve','出杯','main']],swapRow],hint=q.brew?'指针进金色区，点「出杯」':q.heat>=.2?'过白线就能出杯，金区多赚':'点开煮，看火候'}
+  return {station:st,rows,hint,
+   stats:['出杯 '+s.hits+'/'+need,'贝币 '+s.earn,'待客 '+(s.len-s.next+s.queue.length)],
+   msg:s.life?s.toast:!q.brew&&!q.bag&&s.n&&s.time<4?events[s.n]:hint}
  }
  function end(s){
   const won=s.hits>=Math.ceil(s.len*.65)

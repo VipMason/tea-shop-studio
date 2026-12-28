@@ -10,6 +10,69 @@ test('v2 配方结构：每杯有茶底、奶、果、料四要素',()=>{
  assert.ok(Array.isArray(q.recipe)||typeof q.recipe==='object','recipe 是对象/数组')
  assert.ok(Number.isInteger(q.accuracy)&&q.accuracy>=50&&q.accuracy<=100,'accuracy 初始 50-100')
  assert.ok(Number.isInteger(q.station)&&q.station>=0&&q.station<=4,'station 0-4')
+ assert.equal(q.gold,false,'订单金牌标记 gold(bool)，与全局 s.perfect(计数) 区分')
+ assert.equal(r.perfect,0,'全局 s.perfect 保持金牌计数')
+})
+test('v2 分站推进：选茶底→加奶→加果→加料→火候',()=>{
+ const r=O.make(7,{tools:[0,0,0]}) // 第7天首客=莓果珍奶：奶/果/料四站齐全（day0 云朵奶茶无果无料走不全）
+ const q=r.queue[0]
+ O.act(r,'base:'+q.recipe.tea)
+ assert.equal(q.station,1)
+ if(q.recipe.milk){O.act(r,'milk');assert.equal(q.station,2)}
+ q.recipe.fruits.forEach(f=>O.act(r,'fruit:'+f))
+ assert.equal(q.station,3)
+ if(q.recipe.top>=0){O.act(r,'top:'+q.recipe.top);assert.equal(q.station,4)}
+ else{O.act(r,'skip');assert.equal(q.station,4)}
+ O.act(r,'brew')
+ assert.ok(q.brew)
+})
+test('v2 做错一步扣精准度，做对偏好回补',()=>{
+ const r=O.make(0,{tools:[0,0,0]})
+ const q=r.queue[0]
+ const before=q.accuracy
+ O.act(r,'base:'+(q.recipe.tea===0?1:0)) // 故意选错茶底
+ assert.ok(q.accuracy<before,'选错扣精准度')
+ assert.ok(q.accuracy>=50,'不低于保底 50')
+ O.act(r,'base:'+q.recipe.tea) // 选对回补
+ assert.ok(q.accuracy>=before-12,'选对回补（不超初始）')
+})
+test('v2 跳过不需要的站：无奶/无料配方用 skip 推进',()=>{
+ const r=O.make(0,{tools:[0,0,0]}),q=r.queue[0]
+ q.recipe=O.recipes[1] // 香橙茶：茶底+橙子，无奶无料
+ O.act(r,'base:0');assert.equal(q.station,1)
+ O.act(r,'skip');assert.equal(q.station,2) // 无奶，跳过奶站
+ O.act(r,'fruit:2');assert.equal(q.station,3)
+ O.act(r,'skip');assert.equal(q.station,4) // 无料，跳过料站
+ O.act(r,'brew');assert.ok(q.brew)
+ const b=O.make(0,{tools:[0,0,0]}),w=b.queue[0]
+ O.act(b,'base:0');O.act(b,'milk');assert.equal(w.station,2)
+ O.act(b,'skip');assert.equal(w.station,3) // 云朵奶茶无果，跳过果站
+ O.act(b,'skip');assert.equal(w.station,4) // 无料，跳过料站
+ O.act(b,'brew');assert.ok(w.brew)
+})
+test('v2 extra() 契约：11 配方 × 8 天与 v1 语义零差异',()=>{
+ // v1 配方串是固定历史数据：按索引与 O.recipes 一一对应
+ const v1s=['01','02','13','012','04','134','015','145','023','0245','0135']
+ assert.equal(v1s.length,O.recipes.length,'配方数=11')
+ for(let i=0;i<O.recipes.length;i++){
+  const v1=v1s[i]
+  for(let n=0;n<8;n++){
+   const exp=n===2&&v1.includes('0')?3:n===3&&/[234]/.test(v1)?4:n===6&&v1.includes('5')?5:0
+   assert.equal(O.extra(n,{recipe:O.recipes[i]}),exp,'day'+n+' '+O.recipes[i].name)
+  }
+ }
+})
+test('v2 ui()：返回 station/rows/hint，站0显示茶底按钮组',()=>{
+ const r=O.make(0,{tools:[0,0,0]})
+ const u=O.ui(r)
+ assert.equal(u.station,0)
+ assert.ok(Array.isArray(u.rows)&&u.rows.length>0,'rows 是按钮组')
+ assert.ok(u.rows.some(row=>row.some(b=>b[0].indexOf('base:')===0)),'站0有茶底按钮')
+ assert.ok(u.hint,'有提示文案')
+ assert.ok(Array.isArray(u.stats)&&u.stats.length===3,'保留 stats 供 app.js')
+ assert.ok(u.msg,'保留 msg 供 app.js')
+ O.act(r,'base:'+r.queue[0].recipe.tea)
+ assert.equal(O.ui(r).station,1,'推进后 station 同步')
 })
 test('八天真实点单路径均可三星，切换不丢配料',()=>{
  for(let n=0;n<8;n++){

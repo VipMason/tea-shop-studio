@@ -64,8 +64,8 @@ const Scene=(function(){
     if(other.brew)rect(224,155,133*other.heat,5,'#f6bb21')
    }
    box(30,40,330,79,19,'#985032');box(30,36,330,79,19,milk)
-   label(q.name+'  ·  '+(q.recipe.length*2+8+s.tools[2]+Game.extra(s.n,q))+' 贝',195,55,22,ink)
-   label(q.recipe.split('').map(i=>Game.goods[i]).join('   +   '),195,84,22,green)
+   label(q.name+'  ·  '+(Game.rlen(q.recipe)*2+8+s.tools[2]+Game.extra(s.n,q))+' 贝',195,55,22,ink)
+   label(Game.v1str(q.recipe).split('').map(i=>Game.goods[i]).join('   +   '),195,84,22,green)
    box(50,101,290,6,3,'#efdbba');rect(50,101,290*q.pat/q.limit,6,q.pat/q.limit>.25?'#69a760':'#d64c31')
   }
   rect(-250,245,900,380,'#b36137');for(let i=0;i<7;i++){rect(-220,245+i*32,850,28,'#e6a461');rect(-220,245+i*32,850,3,'#ffd594')}
