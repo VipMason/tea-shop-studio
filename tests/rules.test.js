@@ -34,7 +34,24 @@ test('v2 做错一步扣精准度，做对偏好回补',()=>{
  assert.ok(q.accuracy<before,'选错扣精准度')
  assert.ok(q.accuracy>=50,'不低于保底 50')
  O.act(r,'base:'+q.recipe.tea) // 选对回补
- assert.ok(q.accuracy>=before-12,'选对回补（不超初始）')
+ assert.equal(q.accuracy,before,'做对回补 12，恢复初始精准度')
+ O.act(r,'base:'+(q.recipe.tea===0?1:0)) // 再错
+ assert.equal(q.accuracy,before-12,'连续做错累计扣 12')
+})
+test('v2 多果配方：两颗果逐一收集不扣精准度，收齐才推进',()=>{
+ const r=O.make(0,{tools:[0,0,0]})
+ const q=r.queue[0]
+ q.recipe=O.recipes[8] // 双果茶：tea0 奶0 果[2,3] 无料
+ O.act(r,'base:'+(q.recipe.tea===0?1:0));O.act(r,'base:'+(q.recipe.tea===0?1:0)) // 错两次 100→88→76
+ O.act(r,'base:0');assert.equal(q.accuracy,88,'选对回补 12（76+12）')
+ O.act(r,'skip') // 无奶跳过（回补 12→100）
+ O.act(r,'fruit:2')
+ assert.equal(q.station,2,'第一颗果收完仍站2')
+ O.act(r,'fruit:3')
+ assert.equal(q.station,3,'第二颗果收齐推进到料站')
+ assert.equal(q.accuracy,100,'两果都对精准度满')
+ O.act(r,'skip');O.act(r,'brew')
+ assert.ok(q.brew)
 })
 test('v2 跳过不需要的站：无奶/无料配方用 skip 推进',()=>{
  const r=O.make(0,{tools:[0,0,0]}),q=r.queue[0]

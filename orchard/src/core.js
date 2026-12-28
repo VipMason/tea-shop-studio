@@ -34,7 +34,7 @@ const Game=(function(){
  function refill(s){
   while(s.next<s.len&&s.queue.length<(s.n?2:1)){
    let i=s.next++,m=menu[s.orders[i]],pat=28-s.n*1.6+s.tools[0]*3-(s.n===5?3:0)
-   s.queue.push({name:m.name,recipe:makeRecipe(m),id:i,bag:'',heat:0,brew:false,limit:pat,pat,station:0,accuracy:100,gold:false})
+   s.queue.push({name:m.name,recipe:makeRecipe(m),id:i,bag:'',heat:0,brew:false,limit:pat,pat,station:0,accuracy:100,gold:false,added:[]})
   }
   s.done=!s.queue.length
   s.selected=0
@@ -118,29 +118,31 @@ const Game=(function(){
   // 前 4 站
   if(key==='skip'){
    const need=needsStation(q,st)
-   if(!need){q.station=st+1;return}
+   if(!need){reward(s,q,12);q.station=st+1;return}
    penalty(s,q,12);return // 跳了需要的站也扣
   }
   if(key==='milk'){
-   if(st===1&&q.recipe.milk)q.station=st+1
+   if(st===1&&q.recipe.milk){reward(s,q,12);q.station=st+1}
    else penalty(s,q,12)
    return
   }
   if(key.indexOf('base:')===0){
    const v=Number(key.slice(5))
-   if(st===0&&v===q.recipe.tea)q.station=1
+   if(st===0&&v===q.recipe.tea){reward(s,q,12);q.station=1}
    else penalty(s,q,12)
    return
   }
   if(key.indexOf('fruit:')===0){
    const v=Number(key.slice(6))
-   if(st===2&&q.recipe.fruits.indexOf(v)>=0)q.station=3
-   else penalty(s,q,12)
+   if(st===2&&q.recipe.fruits.indexOf(v)>=0&&q.added.indexOf(v)<0){
+    q.added.push(v);reward(s,q,12) // F1：多果配方逐一收集，收齐才推进；做对回补 12
+    if(q.added.length>=q.recipe.fruits.length)q.station=3
+   }else penalty(s,q,12) // 非配方果/重复加果=错
    return
   }
   if(key.indexOf('top:')===0){
    const v=Number(key.slice(4))
-   if(st===3&&v===q.recipe.top)q.station=4
+   if(st===3&&v===q.recipe.top){reward(s,q,12);q.station=4}
    else penalty(s,q,12)
    return
   }
@@ -174,6 +176,6 @@ const Game=(function(){
   const left=total-p.tools.reduce((a,b)=>a+b*(b+1)/2,0)
   return {text:'可用 '+left+' 星 · 重玩提星可补差额',list:p.tools.map((n,i)=>[[i,['软沙发 · 耐心 +3 秒','铜壶 · 金色区变宽','新招牌 · 每杯 +1 贝'][i]+'\n等级 '+n+(n===3?' · 已满':'  升级需 '+(n+1)+' 星'),n<3&&left>n?'main':'',n>=3||left<=n]])}
  }
- return {levels,goods,teaBases,toppings,customerPrefs,recipes:menu,make,act,ui,end,tick,bounds,workshop,touch,extra,guide:s=>events[s.n]+'\n至少招待 '+Math.ceil(s.len*.65)+' 位。全员送达和高收入各加一星。',help:'按上方配方点选原料，点开煮。\n过白线就能出杯，落在金色区额外加价。\n第二天起可换客，两杯能同时煮。\n优先照顾耐心条快耗尽的客人。\n每天招待至少 65% 的客人即可晋级。',intro:'调配果茶，经营山脚下的八天小集'}
+ return {levels,goods,teaBases,toppings,customerPrefs,recipes:menu,make,act,ui,end,tick,bounds,workshop,touch,extra,rlen,v1str,penalty,reward,guide:s=>events[s.n]+'\n至少招待 '+Math.ceil(s.len*.65)+' 位。全员送达和高收入各加一星。',help:'按上方配方点选原料，点开煮。\n过白线就能出杯，落在金色区额外加价。\n第二天起可换客，两杯能同时煮。\n优先照顾耐心条快耗尽的客人。\n每天招待至少 65% 的客人即可晋级。',intro:'调配果茶，经营山脚下的八天小集'}
 })()
 if(typeof module!=='undefined')module.exports=Game
