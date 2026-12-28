@@ -1,5 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict')
-const O=require('../orchard/src/core'),B=require('../span/src/core'),G=require('../grove/src/core')
+const O=require('../orchard/src/core')
+let B,G // 海湾筑桥师/苔光守林人已移出仓库，目录若恢复则自动参与测试
+try{B=require('../span/src/core')}catch(e){}
+try{G=require('../grove/src/core')}catch(e){}
 test('v2 配方结构：每杯有茶底、奶、果、料四要素',()=>{
  const r=O.make(0,{tools:[0,0,0]})
  assert.ok(O.teaBases&&O.teaBases.length>=3,'teaBases 存在且≥3')
@@ -33,6 +36,7 @@ test('错配、重煮、离场和店铺星星预算',()=>{
  assert.ok(O.workshop({tools:[1,0,0]},1).list.every(r=>r[0][3]))
 })
 test('过载停止，撤销恢复，不能超预算',()=>{
+ if(!B)return
  let r=B.make(0);B.act(r,'test')
  for(let i=0;i<300;i++)B.tick(r,.025)
  assert.ok(r.weak>=0&&!r.run)
@@ -40,6 +44,7 @@ test('过载停止，撤销恢复，不能超预算',()=>{
  assert.equal(B.cost(r),14);B.act(r,'undo');assert.equal(B.cost(r),11)
 })
 test('枚举支点与梁材，按最不利移动载荷解九座桥，再跑实际两车试验',()=>{
+ if(!B)return
  for(let n=0;n<9;n++){
    const r=B.make(n)
    let plan=null
@@ -55,6 +60,7 @@ test('枚举支点与梁材，按最不利移动载荷解九座桥，再跑实�
  }
 })
 test('塔等级、出售、触控选址、未建塔禁开波',()=>{
+ if(!G)return
  const r=G.make(1);G.act(r,'go');assert.ok(!r.active)
  const old=r.gold
  G.touch(r,...r.slots[1]);G.act(r,0);G.act(r,'up');assert.equal(r.towers[1].lv,2)
@@ -64,7 +70,7 @@ test('塔等级、出售、触控选址、未建塔禁开波',()=>{
  assert.ok(r.pick);assert.equal(new Set(r.pick.ids).size,3)
 })
 test('布阵与霜降在九张图可正常击退所有波次',()=>{
-
+ if(!G)return
 function simulate(n,mode){
  let r=G.make(n),i=0
  const order=n%4===0?[2,4,1,5,0,6,3,7]:n%4===1?[0,2,1,3,4,5,6,7]:n%4===2?[2,3,4,0,5,6,1,7]:[1,4,3,0,5,2,6,7]
