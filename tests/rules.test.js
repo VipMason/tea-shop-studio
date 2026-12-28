@@ -180,3 +180,45 @@ function simulate(n,mode){
  for(let n=0;n<9;n++){assert.ok(simulate(n,'mixed')>0,'map '+n)}
  assert.equal(simulate(8,'idle'),0)
 })
+test('v2 偏好：做对爱料+10，踩讨厌料-15且耐心降', () => {
+  // 爱料=珍珠（阿花 like5）：加料站做对 top0 = 分站+12 叠加偏好+10（构造到料站，accuracy 压出余量）
+  const a=O.make(0,{tools:[0,0,0]}),qa=a.queue[0]
+  qa.recipe=O.recipes[6] // 珍珠奶茶：茶底0/奶1/无果/料0
+  qa.customer=O.customerPrefs.findIndex(c=>c.like===5)
+  assert.ok(qa.customer>=0,'爱珍珠的顾客存在')
+  qa.station=3;qa.accuracy=76
+  O.act(a,'top:0') // 珍珠=top0，阿花爱珍珠
+  assert.equal(qa.accuracy,98,'做对爱料：分站+12 且偏好+10')
+  assert.equal(qa.station,4,'做对后推进到火候站')
+  // 讨厌料=蜜桃（阿青 dislike4）：果站做对 = 分站+12 抵消偏好−15，净−3 且耐心−3
+  const b=O.make(0,{tools:[0,0,0]}),qb=b.queue[0]
+  qb.recipe=O.recipes[4] // 桃桃青茶：茶底0/无奶/果[4]/无料
+  qb.customer=O.customerPrefs.findIndex(c=>c.dislike===4)
+  assert.ok(qb.customer>=0,'厌蜜桃的顾客存在')
+  qb.station=2;qb.accuracy=88
+  const patBefore=qb.pat
+  O.act(b,'fruit:4')
+  assert.equal(qb.accuracy,85,'踩讨厌料：分站+12 抵消偏好−15，净−3')
+  assert.equal(qb.pat,Math.max(1,patBefore-3),'踩讨厌料：耐心−3（不拒单）')
+  assert.ok(qb.pat>1,'不拒单：耐心保底 1')
+})
+test('v2 熟客：第3次光顾小费×1.15', () => {
+  const play=(visits)=>{ // 云朵奶茶走完 5 站，非金区出杯（无金牌加价，金额可精确断言）
+    const r=O.make(0,{tools:[0,0,0]})
+    const q=r.queue[0]
+    q.visits=visits
+    O.act(r,'base:'+q.recipe.tea)
+    if(q.recipe.milk)O.act(r,'milk')
+    q.recipe.fruits.forEach(f=>O.act(r,'fruit:'+f))
+    O.act(r,'skip') // 站2 无果
+    O.act(r,'skip') // 站3 无料
+    O.act(r,'brew')
+    while(q.heat<.3)O.tick(r,.025) // 过白线但未进金区
+    const earned=r.earn
+    O.act(r,'serve')
+    return r.earn-earned
+  }
+  const base=8+O.rlen(O.make(0,{tools:[0,0,0]}).queue[0].recipe)*2 // 云朵奶茶=12
+  assert.equal(play(2),base,'第2次光顾无加成')
+  assert.equal(play(3),Math.round(base*1.15),'第3次光顾小费×1.15（取整）')
+})

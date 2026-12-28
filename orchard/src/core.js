@@ -3,7 +3,16 @@ const Game=(function(){
  const goods=['青茶','鲜奶','橙子','草莓','蜜桃','珍珠']
  const teaBases=['青茶','红茶','乌龙']
  const toppings=['珍珠','芋圆','啵啵']
- const customerPrefs=[] // v2 占位：Task 3 填充 8 位顾客偏好
+ const customerPrefs=[
+  {name:'阿青',like:0,dislike:4}, // 爱青茶厌蜜桃
+  {name:'老周',like:2,dislike:-1}, // 爱橙子
+  {name:'小鹿',like:3,dislike:1}, // 爱草莓厌奶
+  {name:'铁柱',like:-1,dislike:5}, // 厌珍珠
+  {name:'阿花',like:5,dislike:-1}, // 爱珍珠
+  {name:'秀才',like:1,dislike:2}, // 爱奶厌橙
+  {name:'翠翠',like:4,dislike:-1}, // 爱蜜桃
+  {name:'老山',like:-1,dislike:3} // 厌草莓
+ ] // v2 偏好：like/dislike 为原料编号（goods 0-5，珍珠=5；top 0-2 换算 +5）
  const menu=[
   {name:'云朵奶茶',tea:0,milk:1,fruits:[],top:-1},
   {name:'香橙茶',tea:0,milk:0,fruits:[2],top:-1},
@@ -28,13 +37,16 @@ const Game=(function(){
    let max=[2,3,4,5,6,8,9,11][n],len=5+n
    let orders=Array.from({length:len},(_,i)=>i===0?max-1:(i*7+n*3+i*i+Math.floor(i/2))%max)
    if(!n)orders=[0,1,0,1,1]
-   const s={n,tools:p.tools.slice(),len,orders,queue:[],next:0,selected:0,earn:0,hits:0,combo:0,perfect:0,spills:0,time:0,toast:'',life:0,done:false}
+   const s={n,tools:p.tools.slice(),len,orders,queue:[],next:0,selected:0,earn:0,hits:0,combo:0,perfect:0,spills:0,time:0,toast:'',life:0,done:false,visited:[]} // visited：本局每客光顾计数（熟客判定用）
    refill(s);return s
  }
  function refill(s){
   while(s.next<s.len&&s.queue.length<(s.n?2:1)){
    let i=s.next++,m=menu[s.orders[i]],pat=28-s.n*1.6+s.tools[0]*3-(s.n===5?3:0)
-   s.queue.push({name:m.name,recipe:makeRecipe(m),id:i,bag:'',heat:0,brew:false,limit:pat,pat,station:0,accuracy:100,gold:false,added:[]})
+   // 顾客偏好：初始 visits 1-2（随机近似），同客再光顾按 s.visited 累加；跨天持久化不在范围
+   let c=Math.floor(Math.random()*customerPrefs.length),visits=(s.visited[c]||0)+1+Math.floor(Math.random()*2)
+   s.visited[c]=visits
+   s.queue.push({name:m.name,recipe:makeRecipe(m),id:i,bag:'',heat:0,brew:false,limit:pat,pat,station:0,accuracy:100,gold:false,added:[],customer:c,visits})
   }
   s.done=!s.queue.length
   s.selected=0
@@ -54,6 +66,7 @@ const Game=(function(){
   if(ok){
    s.combo++;s.hits++;s.perfect+=Number(fine)
    let money=8+rlen(q.recipe)*2+(fine?(s.n===4?8:5):0)+Math.min(4,s.combo-1)*(s.n===7?2:1)+s.tools[2]+extra(s.n,q)
+   if(q.visits>=3)money=Math.round(money*1.15) // 熟客（同客第 3 次光顾）小费 ×1.15
    s.earn+=money;message(s,(fine?'金牌出品':'顺利出杯')+'  ＋'+money+' 贝')
   }else{s.combo=0;message(s,'顾客离开了，先做快超时的订单')}
   s.queue.splice(index,1);refill(s)
@@ -84,6 +97,11 @@ const Game=(function(){
  }
  function penalty(s,q,amount){q.accuracy=Math.max(50,q.accuracy-amount)}
  function reward(s,q,amount){q.accuracy=Math.min(100,q.accuracy+amount)}
+ function applyPreference(s,q,ingredient){ // 加料成功后的偏好判定（叠加在分站 reward/penalty 之上）
+  const p=customerPrefs[q.customer]
+  if(p.like===ingredient)reward(s,q,10) // 做了爱料再 +10
+  if(p.dislike===ingredient){penalty(s,q,15);q.pat=Math.max(1,q.pat-3)} // 踩讨厌料 −15 且耐心稍降（不拒单）
+ }
  function needsStation(q,st){
   if(st===1)return q.recipe.milk
   if(st===2)return q.recipe.fruits.length>0
@@ -136,13 +154,14 @@ const Game=(function(){
    const v=Number(key.slice(6))
    if(st===2&&q.recipe.fruits.indexOf(v)>=0&&q.added.indexOf(v)<0){
     q.added.push(v);reward(s,q,12) // F1：多果配方逐一收集，收齐才推进；做对回补 12
+    applyPreference(s,q,v) // 偏好叠加：爱料 +10，讨厌料 −15 且耐心降
     if(q.added.length>=q.recipe.fruits.length)q.station=3
    }else penalty(s,q,12) // 非配方果/重复加果=错
    return
   }
   if(key.indexOf('top:')===0){
    const v=Number(key.slice(4))
-   if(st===3&&v===q.recipe.top){reward(s,q,12);q.station=4}
+   if(st===3&&v===q.recipe.top){reward(s,q,12);q.station=4;applyPreference(s,q,v+5)} // 偏好叠加（top 编号换算回 goods 编号：珍珠 5/芋圆 6/啵啵 7）
    else penalty(s,q,12)
    return
   }
