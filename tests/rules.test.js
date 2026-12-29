@@ -42,6 +42,7 @@ test('v2 多果配方：两颗果逐一收集不扣精准度，收齐才推进',
  const r=O.make(0,{tools:[0,0,0]})
  const q=r.queue[0]
  q.recipe=O.recipes[8] // 双果茶：tea0 奶0 果[2,3] 无料
+ q.customer=O.customerPrefs.findIndex(c=>c.like<0&&c.dislike===5) // 铁柱（厌珍珠），不命中茶底/果，避免偏好干扰
  O.act(r,'base:'+(q.recipe.tea===0?1:0));O.act(r,'base:'+(q.recipe.tea===0?1:0)) // 错两次 100→88→76
  O.act(r,'base:0');assert.equal(q.accuracy,88,'选对回补 12（76+12）')
  O.act(r,'skip') // 无奶跳过（回补 12→100）
