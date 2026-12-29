@@ -89,7 +89,7 @@
   $('#brand').hidden=!home;$('#stats').hidden=home
   const data=home?{msg:Game.intro,rows:[[['play',(total()?'继续 · ':'启程 · ')+Game.levels[unlock()],'main big']],[['levels','关卡  '+(unlock()+1)+' / '+count],Game.workshop?['shop','茶铺工坊','alt']:['help','玩法手册','alt']]]}:Game.ui(s)
   let sig=JSON.stringify(data.rows)
-  if(sig!==signature){signature=sig;rows(keys,data.rows,action,home?null:0);resize()}
+  if(sig!==signature){signature=sig;rows(keys,data.rows,action,home?null:(data.station===4?1:0));resize()}
   const text=home?'★ '+total()+' / '+count*3:(s.n+1)+' · '+Game.levels[s.n]
   if($('#chapter').textContent!==text)$('#chapter').textContent=text
   // 消费 ui().msg：toast/开场介绍优先，其余为 ui().hint 站提示（Brief Step 6）

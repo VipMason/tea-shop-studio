@@ -55,13 +55,13 @@ const Game=(function(){
  function serve(s,q){
   if(q.brew){ // 火候已开：出杯
    if(q.heat<.2){message(s,'再等一会，至少煮到白线');return}
-   let b=bounds(s);finish(s,s.selected,true,q.heat>=b[0]&&q.heat<=b[1]);return
+   let b=bounds(s);finish(s,s.selected,true);return
   }
   // 点料未开煮：材料齐则开煮（v1 cook 语义），否则提示
   if(q.bag.split('').sort().join('')!==v1str(q.recipe)){message(s,'按订单补齐材料，多放了可撤回');return}
   q.brew=true;q.heat=0;s.life=0;return
  }
- function finish(s,index,ok,fine){
+ function finish(s,index,ok){
   const q=s.queue[index]
   if(ok){
    s.combo++;s.hits++
@@ -87,7 +87,7 @@ const Game=(function(){
    if(q.heat>=1){q.heat=0;q.brew=false;s.spills++;s.combo=0;message(s,'煮过头了，材料保留，重新开煮')}
    if(!s.n&&!q.id)continue
    q.pat-=dt*(i===s.selected?1:.64)
-   if(q.pat<=0)finish(s,i,false,false)
+   if(q.pat<=0)finish(s,i,false)
   }
  }
  function rlen(r){return 1+r.milk+r.fruits.length+(r.top>=0?1:0)} // 配方原料数
@@ -132,7 +132,7 @@ const Game=(function(){
      const b=bounds(s)
      const inGold=q.heat>=b[0]&&q.heat<=b[1]
      if(!inGold)penalty(s,q,10)
-     finish(s,s.selected,true,inGold) // 出杯时仍以当前选中下标结算（serve 后 refill 会重排 queue）
+     finish(s,s.selected,true) // 出杯时仍以当前选中下标结算（serve 后 refill 会重排 queue）
     }
     return
    }
@@ -146,13 +146,13 @@ const Game=(function(){
    penalty(s,q,12);return // 跳了需要的站也扣
   }
   if(key==='milk'){
-   if(st===1&&q.recipe.milk){reward(s,q,12);q.station=st+1}
+   if(st===1&&q.recipe.milk){reward(s,q,12);applyPreference(s,q,1);q.station=st+1} // 偏好叠加（奶=goods 1）
    else penalty(s,q,12)
    return
   }
   if(key.indexOf('base:')===0){
    const v=Number(key.slice(5))
-   if(st===0&&v===q.recipe.tea){reward(s,q,12);q.station=1}
+   if(st===0&&v===q.recipe.tea){reward(s,q,12);applyPreference(s,q,v);q.station=1} // 偏好叠加（茶底编号=goods 编号）
    else penalty(s,q,12)
    return
   }

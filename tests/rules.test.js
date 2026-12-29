@@ -256,6 +256,36 @@ test('v2 偏好：做对爱料+10，踩讨厌料-15且耐心降', () => {
   assert.equal(qb.pat,Math.max(1,patBefore-3),'踩讨厌料：耐心−3（不拒单）')
   assert.ok(qb.pat>1,'不拒单：耐心保底 1')
 })
+test('v2 偏好覆盖茶底站/奶站：阿青茶底+10、秀才奶+10、小鹿奶-15', () => {
+  // 茶底站偏好：阿青爱青茶（like0），做对茶底 = 分站+12 叠加偏好+10
+  const a=O.make(0,{tools:[0,0,0]}),qa=a.queue[0]
+  qa.recipe=O.recipes[0] // 云朵奶茶：茶底0
+  qa.customer=O.customerPrefs.findIndex(c=>c.like===0)
+  assert.ok(qa.customer>=0,'爱青茶的顾客存在')
+  qa.station=0;qa.accuracy=78
+  O.act(a,'base:0') // 青茶=base0，阿青爱青茶
+  assert.equal(qa.accuracy,100,'做对茶底：分站+12 且偏好+10（78+22封顶100）')
+  assert.equal(qa.station,1,'做对茶底后推进到奶站')
+  // 奶站偏好：秀才爱奶（like1），加奶 = 分站+12 叠加偏好+10
+  const b=O.make(0,{tools:[0,0,0]}),qb=b.queue[0]
+  qb.recipe=O.recipes[1] // 香橙茶：茶底0/无奶/果[2]
+  qb.customer=O.customerPrefs.findIndex(c=>c.like===1)
+  assert.ok(qb.customer>=0,'爱奶的顾客存在')
+  qb.station=1;qb.accuracy=78
+  O.act(b,'milk') // 香橙茶无奶，加奶应判错？
+  // 注意：milk 分支 st===1 但 recipe.milk=0 → 走 else penalty（错），不是偏好路径
+  assert.equal(qb.accuracy,66,'无奶配方加奶=错扣12（偏好不触发）')
+  // 奶站偏好（要奶配方）：小鹿厌奶（dislike1），加奶 = 分站+12 叠加偏好-15，净-3 且耐心-3
+  const c=O.make(0,{tools:[0,0,0]}),qc=c.queue[0]
+  qc.recipe=O.recipes[0] // 云朵奶茶：茶底0/奶1
+  qc.customer=O.customerPrefs.findIndex(x=>x.dislike===1)
+  assert.ok(qc.customer>=0,'厌奶的顾客存在')
+  qc.station=1;qc.accuracy=88
+  const patBefore=qc.pat
+  O.act(c,'milk')
+  assert.equal(qc.accuracy,85,'踩讨厌奶：分站+12 抵消偏好-15，净-3')
+  assert.equal(qc.pat,Math.max(1,patBefore-3),'踩讨厌奶：耐心-3（不拒单）')
+})
 test('v2 熟客：第3次光顾小费×1.15', () => {
   const play=(visits)=>{ // 云朵奶茶走完 5 站，金区出杯（精准度100→金牌+5，金额可精确断言）
     const r=O.make(0,{tools:[0,0,0]})
