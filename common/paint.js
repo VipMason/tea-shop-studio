@@ -31,3 +31,36 @@ function hill(y,h,k,t,col){
  p.push(394,H);path(p,col)
 }
 function bird(x,y,s,t,col){at(x,y,s,0,()=>{const w=5+4*sin(t);path([-10,-w,-4,-w*.7,0,0,5,-w*.8,11,-w],col,2)})}
+// v2 配方卡小图标：茶底杯/奶瓶/果/料（手绘风，返回在 (0,0) 处绘制的函数，供 scene.js recipeCard 用 at() 调用）
+function teaBaseIcon(k){
+ const col=['#79a94e','#a95a3e','#d9a441'][k] // 青茶绿/红茶棕/乌龙黄
+ return()=>{
+  box(-7,3,14,13,3,col)          // 杯身
+  path([-7,8,-12,11,-7,15],col,2.2) // 手柄
+  rect(-6,5,12,4,'#fff2cf')      // 茶面高光
+  oval(0,17,9,3,'#efe0c0')       // 杯碟
+  path([-2,-1,2,-6],'#fff7e088',1.5) // 热气
+ }
+}
+function milkIcon(){
+ return()=>{
+  box(-4,-10,8,18,3,'#fff6e8')   // 瓶身
+  rect(-2,-13,4,5,'#fff6e8')     // 瓶颈
+  box(-3,-15,6,3,2,'#e8b84b')    // 瓶盖
+  path([5,0,9,6,5,12],'#7ec3d4') // 奶滴
+ }
+}
+function fruitIcon(k){
+ return()=>{
+  if(k===2){oval(0,0,9,9,'#ff9417');oval(3,-3,3,1.6,'#fff3ba9c');oval(3,-7,5,2.6,'#276251')} // 橙+叶
+  else if(k===3){oval(0,3,8,9,'#e74b42');oval(0,-4,6,4,'#276251');for(let j=0;j<5;j++)oval((j%3-1)*4,1+floor(j/3)*6,1,1.5,'#ffdb78')} // 莓+籽
+  else if(k===4){oval(0,1,8,10,'#ff9280');oval(2,-8,5,2.6,'#276251');path([2,-7,3,-2,3,3],'#58332a',1.2)} // 桃+柄
+  else oval(0,0,8,8,'#b0a088')
+ }
+}
+function topIcon(k){
+ const col=['#4a3d3f','#9c7ad0','#ffa245'][k] // 珍珠黑/芋圆紫/啵啵橙
+ return()=>{
+  for(let i=0;i<3;i++){oval((i-1)*6,i%2*2,4.6,4.6,col);oval((i-1)*6-1.3,i%2*2-1.5,1.4,1.3,'#fff8e0cc')} // 三珠+高光
+ }
+}

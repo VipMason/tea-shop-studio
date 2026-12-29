@@ -3,10 +3,10 @@
  let profile={stars:[],tools:[0,0,0]},s,home=true,locked=true,clock=0,prev=0,signature=''
  const count=Game.levels.length,total=()=>profile.stars.reduce((a,b)=>a+b,0)
  function unlock(){let n=0;while(n<count-1&&profile.stars[n])n++;return n}
- function rows(box,list,cb){
+ function rows(box,list,cb,activeRow){
    box.textContent=''
-   list.forEach(row=>{
-    const d=document.createElement('div');d.className='row'
+   list.forEach((row,i)=>{
+    const d=document.createElement('div');d.className='row'+(i===activeRow?' active':'')
     row.forEach(entry=>{
       let [id,txt,style,off]=entry,b=document.createElement('button')
       b.textContent=txt;b.disabled=!!off;b.className=style||'';b.dataset.key=id
@@ -89,9 +89,10 @@
   $('#brand').hidden=!home;$('#stats').hidden=home
   const data=home?{msg:Game.intro,rows:[[['play',(total()?'继续 · ':'启程 · ')+Game.levels[unlock()],'main big']],[['levels','关卡  '+(unlock()+1)+' / '+count],Game.workshop?['shop','茶铺工坊','alt']:['help','玩法手册','alt']]]}:Game.ui(s)
   let sig=JSON.stringify(data.rows)
-  if(sig!==signature){signature=sig;rows(keys,data.rows,action);resize()}
+  if(sig!==signature){signature=sig;rows(keys,data.rows,action,home?null:0);resize()}
   const text=home?'★ '+total()+' / '+count*3:(s.n+1)+' · '+Game.levels[s.n]
   if($('#chapter').textContent!==text)$('#chapter').textContent=text
+  // 消费 ui().msg：toast/开场介绍优先，其余为 ui().hint 站提示（Brief Step 6）
   if($('#prompt').textContent!==data.msg)$('#prompt').textContent=data.msg
   if(!home){
     let area=$('#stats')
