@@ -308,6 +308,24 @@ test('v2 熟客：第3次光顾小费×1.15', () => {
   assert.equal(play(2),base+5,'第2次光顾：基数×100%+金牌5')
   assert.equal(play(3),Math.round((base+5)*1.15),'第3次光顾小费×1.15（取整）')
 })
+test('v2 熟客跨天累计：make 传 profile.visits，visits=跨天基线+本单', () => {
+  // 核心公式：make 后 q.visits 必 = (profile.visits[q.customer]||0) + 1（跨天基线+本单）
+  // 且无基线时首访=1（不再随机1-2）
+  const withBase={tools:[0,0,0],visits:[]}
+  const r1=O.make(0,withBase)
+  const c1=r1.queue[0].customer
+  withBase.visits[c1]=2 // 模拟前2天已光顾2次
+  const r2=O.make(0,withBase)
+  const q2=r2.queue[0]
+  assert.equal(q2.visits,(withBase.visits[q2.customer]||0)+1,'visits=跨天基线+本单（同客继承累计）')
+  // 无基线时首访=1
+  const r3=O.make(0,{tools:[0,0,0],visits:[]})
+  assert.equal(r3.queue[0].visits,1,'无跨天基线时首访=1（不再随机1-2）')
+  // 跨天累计到第3次触发熟客（用熟客测试的 play 逻辑验证 ×1.15）
+  const base=8+O.rlen(O.make(0,{tools:[0,0,0]}).queue[0].recipe)*2
+  const play=(v)=>{const r=O.make(0,{tools:[0,0,0]});const q=r.queue[0];q.visits=v;O.act(r,'base:'+q.recipe.tea);if(q.recipe.milk)O.act(r,'milk');q.recipe.fruits.forEach(f=>O.act(r,'fruit:'+f));O.act(r,'skip');O.act(r,'skip');O.act(r,'brew');while(q.heat<.54)O.tick(r,.025);const e=r.earn;O.act(r,'serve');return r.earn-e}
+  assert.equal(play(3),Math.round((base+5)*1.15),'跨天累计到第3次触发熟客×1.15')
+})
 test('v2 双顾客切换：站进度与精准度互不覆盖',()=>{
  const r=O.make(1,{tools:[0,0,0]}) // 第2天，双顾客
  const a=r.queue[0],b=r.queue[1]

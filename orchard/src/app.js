@@ -1,6 +1,6 @@
 (async function(){
  const $=s=>document.querySelector(s),keys=$('#keys'),sheet=$('aside')
- let profile={stars:[],tools:[0,0,0]},s,home=true,locked=true,clock=0,prev=0,signature=''
+ let profile={stars:[],tools:[0,0,0],visits:[]},s,home=true,locked=true,clock=0,prev=0,signature=''
  const count=Game.levels.length,total=()=>profile.stars.reduce((a,b)=>a+b,0)
  function unlock(){let n=0;while(n<count-1&&profile.stars[n])n++;return n}
  function rows(box,list,cb,activeRow){
@@ -48,7 +48,10 @@
  function help(){popup('怎么玩',Game.help,[[['ok','知道了','main']]],close)}
  function result(){
   const r=Game.end(s),old=profile.stars[s.n]||0
-  if(r.stars>old){profile.stars[s.n]=r.stars;Store.save(profile)}
+  if(r.stars>old)profile.stars[s.n]=r.stars
+  // 熟客跨天累计：本局每客光顾数写回 profile（存档）
+  r.visits&&Object.keys(r.visits).forEach(c=>{profile.visits[c]=(profile.visits[c]||0)+r.visits[c]})
+  Store.save(profile)
   let list=[]
   if(r.stars&&s.n+1<count)list.push([['next','下一站 · '+Game.levels[s.n+1],'main']])
   if(Game.workshop)list.push([['shop','升级茶铺','alt']])
@@ -128,6 +131,7 @@
  if(saved&&Array.isArray(saved.stars)&&Array.isArray(saved.tools)&&saved.tools.length===3){
   profile.stars=saved.stars.slice(0,count).map(x=>Number.isInteger(x)&&x>=0&&x<=3?x:0)
   profile.tools=saved.tools.map(x=>Number.isInteger(x)&&x>=0&&x<=3?x:0)
+  if(Array.isArray(saved.visits))profile.visits=saved.visits.map(x=>Number.isInteger(x)&&x>=0?x:0)
  }
  $('#menu').addEventListener('click',menu);$('#help').addEventListener('click',help)
  if(window.PointerEvent)canvas.addEventListener('pointerdown',pointer)

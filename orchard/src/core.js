@@ -37,14 +37,14 @@ const Game=(function(){
    let max=[2,3,4,5,6,8,9,11][n],len=5+n
    let orders=Array.from({length:len},(_,i)=>i===0?max-1:(i*7+n*3+i*i+Math.floor(i/2))%max)
    if(!n)orders=[0,1,0,1,1]
-   const s={n,tools:p.tools.slice(),len,orders,queue:[],next:0,selected:0,earn:0,hits:0,combo:0,perfect:0,spills:0,time:0,toast:'',life:0,done:false,visited:[]} // visited：本局每客光顾计数（熟客判定用）
+   const s={n,tools:p.tools.slice(),len,orders,queue:[],next:0,selected:0,earn:0,hits:0,combo:0,perfect:0,spills:0,time:0,toast:'',life:0,done:false,visited:[],baseVisits:(p.visits||[]).slice()} // visited：本局每客光顾计数；baseVisits：跨天累计基线（熟客跨天判定）
    refill(s);return s
  }
  function refill(s){
   while(s.next<s.len&&s.queue.length<(s.n?2:1)){
    let i=s.next++,m=menu[s.orders[i]],pat=28-s.n*1.6+s.tools[0]*3-(s.n===5?3:0)
-   // 顾客偏好：初始 visits 1-2（随机近似），同客再光顾按 s.visited 累加；跨天持久化不在范围
-   let c=Math.floor(Math.random()*customerPrefs.length),visits=(s.visited[c]||0)+1+Math.floor(Math.random()*2)
+   // 顾客偏好：visits = 跨天累计基线 + 本局同客已光顾次数 + 本单（熟客=累计第3次光顾，真正跨天）
+   let c=Math.floor(Math.random()*customerPrefs.length),visits=(s.baseVisits[c]||0)+(s.visited[c]||0)+1
    s.visited[c]=visits
    s.queue.push({name:m.name,recipe:makeRecipe(m),id:i,bag:'',heat:0,brew:false,limit:pat,pat,station:0,accuracy:100,gold:false,added:[],customer:c,visits})
   }
@@ -199,7 +199,7 @@ const Game=(function(){
  function end(s){
   const won=s.hits>=Math.ceil(s.len*.65)
   const stars=won?1+Number(s.hits===s.len)+Number(s.earn>=s.len*18):0
-  return {stars,perfect:s.perfect,text:'招待 '+s.hits+' / '+s.len+' 位 · 金牌 '+s.perfect+' 杯\n今日收入 '+s.earn+' 贝 · 溢锅 '+s.spills+' 次\n'+(won?'全员送达、收入满 '+s.len*18+' 贝各加一星':'至少送出 '+Math.ceil(s.len*.65)+' 杯即可过关')}
+  return {stars,perfect:s.perfect,visits:s.visited,text:'招待 '+s.hits+' / '+s.len+' 位 · 金牌 '+s.perfect+' 杯\n今日收入 '+s.earn+' 贝 · 溢锅 '+s.spills+' 次\n'+(won?'全员送达、收入满 '+s.len*18+' 贝各加一星':'至少送出 '+Math.ceil(s.len*.65)+' 杯即可过关')}
  }
  function workshop(p,total){
   const left=total-p.tools.reduce((a,b)=>a+b*(b+1)/2,0)
