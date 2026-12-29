@@ -114,6 +114,7 @@ test('v2 ui() prefs：当前顾客偏好文本（爱X、讨厌Y）',()=>{
 })
 test('v2 touch()：与分站同路发字符串键，不落 v1 数字点料',()=>{
  const r=O.make(0,{tools:[0,0,0]}),q=r.queue[0] // 云朵奶茶 tea0/milk1/无果无料
+ q.customer=O.customerPrefs.findIndex(c=>c.like===-1&&c.dislike===5) // 铁柱（厌珍珠），不命中茶底/奶，避免偏好干扰
  assert.equal(q.recipe.tea,0,'day0 首客茶底青茶')
  O.touch(r,40,286) // 槽位0=青茶 → base:0
  assert.equal(q.station,1,'槽位0发 base:0 推进奶站')
