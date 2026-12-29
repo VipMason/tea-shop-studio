@@ -125,6 +125,26 @@ test('v2 touch()：与分站同路发字符串键，不落 v1 数字点料',()=>
  assert.equal(q.station,2,'站不符不推进')
  assert.equal(q.accuracy,before-12,'站不符按 act 常规判错 −12')
 })
+test('v2 结算：金牌数与收入进结算文本', () => {
+  const r = O.make(0, { tools: [0, 0, 0] })
+  // 做 1 杯金牌
+  const q = r.queue[0]
+  q.accuracy = 100
+  const recipe = q.recipe
+  O.act(r, 'base:' + recipe.tea)
+  if (recipe.milk) O.act(r, 'milk'); else O.act(r, 'skip')
+  recipe.fruits.forEach(f => O.act(r, 'fruit:' + f))
+  if (!recipe.fruits.length) O.act(r, 'skip') // 云朵奶茶无果无料：果站/料站各需一次 skip
+  if (recipe.top >= 0) O.act(r, 'top:' + recipe.top)
+  else O.act(r, 'skip')
+  O.act(r, 'brew')
+  while (q.heat < .54) O.tick(r, .025)
+  O.act(r, 'serve')
+  const e = O.end(r)
+  assert.ok(e.text.indexOf('金牌') >= 0, '结算文本含金牌')
+  assert.ok(e.text.indexOf('贝') >= 0, '结算文本含收入')
+  assert.equal(e.perfect, 1, '金牌计数=1')
+})
 test('八天真实点单路径均可三星，切换不丢配料',()=>{
  for(let n=0;n<8;n++){
   const r=O.make(n,{tools:[0,0,0]})

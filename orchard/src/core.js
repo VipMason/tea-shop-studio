@@ -199,7 +199,7 @@ const Game=(function(){
  function end(s){
   const won=s.hits>=Math.ceil(s.len*.65)
   const stars=won?1+Number(s.hits===s.len)+Number(s.earn>=s.len*18):0
-  return {stars,text:'招待 '+s.hits+' / '+s.len+' 位 · 金牌 '+s.perfect+' 杯\n今日收入 '+s.earn+' 贝 · 溢锅 '+s.spills+' 次\n'+(won?'全员送达、收入满 '+s.len*18+' 贝各加一星':'至少送出 '+Math.ceil(s.len*.65)+' 杯即可过关')}
+  return {stars,perfect:s.perfect,text:'招待 '+s.hits+' / '+s.len+' 位 · 金牌 '+s.perfect+' 杯\n今日收入 '+s.earn+' 贝 · 溢锅 '+s.spills+' 次\n'+(won?'全员送达、收入满 '+s.len*18+' 贝各加一星':'至少送出 '+Math.ceil(s.len*.65)+' 杯即可过关')}
  }
  function workshop(p,total){
   const left=total-p.tools.reduce((a,b)=>a+b*(b+1)/2,0)
