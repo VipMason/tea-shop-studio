@@ -10,7 +10,6 @@ test('v2 配方结构：每杯有茶底、奶、果、料四要素',()=>{
  assert.ok(Array.isArray(q.recipe)||typeof q.recipe==='object','recipe 是对象/数组')
  assert.ok(Number.isInteger(q.accuracy)&&q.accuracy>=50&&q.accuracy<=100,'accuracy 初始 50-100')
  assert.ok(Number.isInteger(q.station)&&q.station>=0&&q.station<=4,'station 0-4')
- assert.equal(q.gold,false,'订单金牌标记 gold(bool)，与全局 s.perfect(计数) 区分')
  assert.equal(r.perfect,0,'全局 s.perfect 保持金牌计数')
 })
 test('v2 分站推进：选茶底→加奶→加果→加料→火候',()=>{
@@ -116,14 +115,14 @@ test('v2 touch()：与分站同路发字符串键，不落 v1 数字点料',()=>
  const r=O.make(0,{tools:[0,0,0]}),q=r.queue[0] // 云朵奶茶 tea0/milk1/无果无料
  q.customer=O.customerPrefs.findIndex(c=>c.like===-1&&c.dislike===5) // 铁柱（厌珍珠），不命中茶底/奶，避免偏好干扰
  assert.equal(q.recipe.tea,0,'day0 首客茶底青茶')
- O.touch(r,40,286) // 槽位0=青茶 → base:0
+ O.touch(r,40,286) // 槽位0=茶底站首操作 base:0（青茶）
  assert.equal(q.station,1,'槽位0发 base:0 推进奶站')
  assert.equal(q.accuracy,100,'选对回补+12（初始100封顶）')
- O.touch(r,78,286) // 槽位1=鲜奶 → milk
- assert.equal(q.station,2,'槽位1发 milk 推进果站')
+ O.touch(r,40,286) // 奶站槽位0=milk（加奶）
+ assert.equal(q.station,2,'奶站槽位0发 milk 推进果站')
  assert.equal(q.accuracy,100,'奶站做对+12 封顶')
  const before=q.accuracy
- O.touch(r,116,286) // 槽位2=橙子 → fruit:2，当前站2但云朵奶茶无果
+ O.touch(r,40,286) // 果站槽位0=fruit:2，但云朵奶茶无果
  assert.equal(q.station,2,'站不符不推进')
  assert.equal(q.accuracy,before-12,'站不符按 act 常规判错 −12')
 })

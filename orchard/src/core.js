@@ -46,7 +46,7 @@ const Game=(function(){
    // 顾客偏好：visits = 跨天累计基线 + 本局同客已光顾次数 + 本单（熟客=累计第3次光顾，真正跨天）
    let c=Math.floor(Math.random()*customerPrefs.length),visits=(s.baseVisits[c]||0)+(s.visited[c]||0)+1
    s.visited[c]=visits
-   s.queue.push({name:m.name,recipe:makeRecipe(m),id:i,bag:'',heat:0,brew:false,limit:pat,pat,station:0,accuracy:100,gold:false,added:[],customer:c,visits})
+   s.queue.push({name:m.name,recipe:makeRecipe(m),id:i,bag:'',heat:0,brew:false,limit:pat,pat,station:0,accuracy:100,added:[],customer:c,visits})
   }
   s.done=!s.queue.length
   s.selected=0
@@ -175,8 +175,13 @@ const Game=(function(){
  }
  function touch(s,x,y){
   if(y>251&&y<319){
-   // 槽位对齐分站按键：茶底/奶/果/料各发字符串键，与按钮同路（T2-C1），站不符时按 act 常规判错
-   const keys=['base:0','milk','fruit:2','fruit:3','fruit:4','top:0']
+   // 槽位按当前站映射（T2-C1）：覆盖茶底3种/奶/果/料3种/换客，站不符时按 act 常规判错
+   const st=station(s,s.queue[s.selected])
+   const keys=st===0?['base:0','base:1','base:2','skip','swap','swap']
+    :st===1?['milk','skip','swap','swap','swap','swap']
+    :st===2?['fruit:2','fruit:3','fruit:4','skip','swap','swap']
+    :st===3?['top:0','top:1','top:2','skip','swap','swap']
+    :['swap','swap','swap','swap','swap','swap']
    const i=[40,78,116,274,312,350].findIndex(a=>Math.abs(x-a)<=19)
    if(i>=0&&i<=[2,3,3,4,4,5,5,5][s.n])act(s,keys[i])
   }else if(y>125&&y<218&&x>222&&s.queue.length>1)act(s,'swap')
@@ -187,9 +192,9 @@ const Game=(function(){
   let rows,hint
   if(st===0){rows=[teaBases.map((t,i)=>['base:'+i,t,'']),swapRow],hint='选茶底：'+q.recipe.name}
   else if(st===1){rows=[[['milk','加奶','main'],['skip','不要奶','alt']],swapRow],hint='要奶吗？看配方卡'}
-  else if(st===2){rows=[goods.map((g,i)=>['fruit:'+i,g,'']),[['skip','不加果','alt']],swapRow],hint='加水果（配方卡上的）'}
+  else if(st===2){rows=[[2,3,4].map(i=>['fruit:'+i,goods[i],'']),[['skip','不加果','alt']],swapRow],hint='加水果（配方卡上的）'}
   else if(st===3){rows=[toppings.map((t,i)=>['top:'+i,t,'']),[['skip','不加料','alt']],swapRow],hint='加配料（珍珠/芋圆/啵啵）'}
-  else{rows=[[['brew',q.brew?'重新开煮':'开煮','main']],[['serve','出杯','main']],swapRow],hint=q.brew?'指针进金色区，点「出杯」':q.heat>=.2?'过白线就能出杯，金区多赚':'点开煮，看火候'}
+  else{rows=[[['brew',q.brew?'重新开煮':'开煮','main']],[['serve','出杯','main',!q.brew||q.heat<.2]],swapRow],hint=q.brew?'指针进金色区，点「出杯」':q.heat>=.2?'过白线就能出杯，金区多赚':'点开煮，看火候'}
   const p=customerPrefs[q.customer]
   return {station:st,rows,hint,
    prefs:p.name+' '+(p.like>=0?'爱'+goods[p.like]:'')+(p.dislike>=0?' 讨厌'+goods[p.dislike]:''),
